@@ -1,0 +1,51 @@
+## What happens when you press Enter
+
+You type `https://example.com` and press Enter. Long before any HTML arrives, your browser has a short conversation
+with several machines. Four steps, always in this order:
+
+1. **DNS lookup**: find the server's IP address from its name.
+2. **TCP connect**: open a reliable connection to that IP (the **handshake**).
+3. **TLS handshake**: for `https`, agree on encryption and check the server's certificate.
+4. **HTTP request and response**: send `GET /`, the server processes it, and the response comes back.
+
+Then the browser reads the HTML, finds images, CSS and scripts, and starts more requests for those.
+
+## Round trips are the unit of slowness
+
+A **round trip** is a message going to the server and an answer coming back. Its duration is the **round-trip time
+(RTT)**, and it depends mostly on **distance**: light in fibre is fast but not instant.
+
+| From → to | Typical RTT |
+|---|---|
+| Same city | 5–20 ms |
+| Across a continent | 50–80 ms |
+| Across an ocean | 120–250 ms |
+
+A brand-new `https` request needs about **three round trips** to the server: TCP, TLS, then the request itself. So a
+server 200 ms away costs **600 ms** before processing time is even added. A fast server can't fix distance.
+
+## The TCP handshake
+
+Before sending data, TCP opens a connection with a quick exchange:
+
+- Client: **SYN** ("can we talk?")
+- Server: **SYN-ACK** ("yes, can you hear me?")
+- Client: **ACK** ("yes"), sent together with the first request
+
+That first round trip carries no useful data. It's the price of a reliable connection.
+
+## TLS: privacy costs another round trip
+
+With `https`, client and server run a **TLS handshake** after TCP: they agree on encryption keys and the server sends
+its **certificate** to prove it really is `example.com`. With TLS 1.3 this costs **one round trip** (older TLS 1.2 needed two).
+The HTTP & HTTPS topic goes deeper.
+
+## Reuse connections
+
+Once a connection is open, the browser **keeps it alive** and sends later requests over it. DNS, TCP and TLS are
+skipped: each new request costs just **one round trip plus processing**.
+
+This is why system designers care about **keep-alive**, **connection pools** (servers reusing connections to their
+databases), and putting servers **close to users** (CDNs, later in the roadmap).
+
+> To make requests faster: **fewer round trips**, and **shorter round trips**.
