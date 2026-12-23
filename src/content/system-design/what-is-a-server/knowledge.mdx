@@ -1,0 +1,48 @@
+## A server is a computer with a job
+
+A **server** is just a computer running a program that **waits for requests and answers them**.
+That's it. There's no special "server hardware" that makes it one; your laptop becomes a server the moment
+you run a program that listens for requests.
+
+The other side is the **client**: whoever *asks*. A browser asking for a web page, a phone app asking for
+your feed, or even another server asking for data are all clients.
+
+> **Client asks, server answers.** Every system design topic you'll learn is built on this one idea.
+
+## Request → process → response
+
+Every conversation between a client and a server has the same three beats:
+
+1. **Request**: the client sends a message: *"give me `/menu`"*.
+2. **Process**: the server does the work: reads a file, runs code, asks a database.
+3. **Response**: the server sends back the result, or an error.
+
+The time between sending the request and receiving the response is called **latency**.
+Users feel latency as "this app is slow".
+
+## "Server" means two things
+
+People use the word for both:
+
+- **The program**: e.g. nginx, a Node.js app, PostgreSQL. It *listens* on a **port** (a numbered door, like `80` or `3000`) for incoming requests.
+- **The machine**: the physical or virtual computer the program runs on.
+
+One machine can run many server programs, each listening on its own port.
+
+## Servers are always on, and always limited
+
+A server is useful because it's **always there**: it keeps running and listening, day and night.
+But it's still just one computer:
+
+- It can only work on **a limited number of requests at once**. Extra requests **wait in a queue**.
+- If each request takes longer to process, the queue grows and **everyone waits longer**.
+- If the server goes down, requests **fail**. Nobody is there to answer.
+
+Most of system design is about these limits: how to serve **more** requests, **faster**, and **without failing**
+when a machine dies. You'll see all of this happen in the next layer.
+
+## Where servers live
+
+Today most servers don't sit in an office. They run in **data centers**, usually rented from cloud providers
+(AWS, Google Cloud, Azure) as **virtual machines** or **containers**. But the idea is the same: a computer, a program,
+listening for requests.

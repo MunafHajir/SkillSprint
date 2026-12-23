@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+/* Light mode only (docs/SPEC.md §6). */
+:root {
+  --paper: #fbf8f3;
+  --card: #ffffff;
+  --ink: #1f2430;
+  --ink-soft: #5b6272;
+  --line: #e7e1d7;
+
+  /* One accent per layer */
+  --knowledge: #2f6fea;
+  --knowledge-soft: #e6eeff;
+  --concept: #c2389a;
+  --concept-soft: #fbe8f3;
+  --skill: #c77700;
+  --skill-soft: #fff1d6;
+
+  --good: #1f9d63;
+  --bad: #d64545;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-knowledge: var(--knowledge);
+  --color-knowledge-soft: var(--knowledge-soft);
+  --color-concept: var(--concept);
+  --color-concept-soft: var(--concept-soft);
+  --color-skill: var(--skill);
+  --color-skill-soft: var(--skill-soft);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Written (Knowledge) content */
+.prose-ss h2 { font-size: 1.35rem; font-weight: 700; margin: 2rem 0 0.75rem; }
+.prose-ss h3 { font-size: 1.1rem; font-weight: 700; margin: 1.5rem 0 0.5rem; }
+.prose-ss p { line-height: 1.75; margin: 0.85rem 0; color: var(--ink); }
+.prose-ss ul, .prose-ss ol { margin: 0.85rem 0; padding-left: 1.4rem; line-height: 1.75; }
+.prose-ss ul { list-style: disc; }
+.prose-ss ol { list-style: decimal; }
+.prose-ss li { margin: 0.3rem 0; }
+.prose-ss strong { font-weight: 700; }
+.prose-ss code {
+  font-family: var(--font-geist-mono);
+  font-size: 0.88em;
+  background: #f1ece3;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.35rem;
+}
+.prose-ss pre {
+  background: #1f2430;
+  color: #f4f1ea;
+  padding: 1rem 1.1rem;
+  border-radius: 0.85rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+.prose-ss pre code { background: transparent; padding: 0; color: inherit; }
+.prose-ss blockquote {
+  border-left: 4px solid var(--knowledge);
+  background: var(--knowledge-soft);
+  padding: 0.75rem 1rem;
+  border-radius: 0 0.75rem 0.75rem 0;
+  margin: 1rem 0;
+}
+.prose-ss table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.95rem; }
+.prose-ss th, .prose-ss td { border: 1px solid var(--line); padding: 0.5rem 0.7rem; text-align: left; }
+.prose-ss th { background: #f4efe6; }
