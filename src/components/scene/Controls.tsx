@@ -71,6 +71,47 @@ export function Toggle({
   );
 }
 
+/** A row of buttons for picking one of a few options. */
+export function Choice<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+  disabled = false,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (v: T) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className={disabled ? "opacity-50" : undefined}>
+      <div className="mb-1 text-sm font-medium">{label}</div>
+      <div className="flex flex-wrap gap-1.5">
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <button
+              key={String(o.value)}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              disabled={disabled}
+              onClick={() => onChange(o.value)}
+              className={`rounded-full border px-3 py-1 text-sm font-semibold transition-colors ${
+                on ? "border-concept bg-concept text-white" : "border-line bg-card text-ink hover:border-concept/50"
+              }`}
+            >
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function Metric({ label, value, tone }: { label: string; value: string; tone?: "good" | "bad" | "warn" }) {
   const color = tone === "bad" ? "text-bad" : tone === "warn" ? "text-skill" : tone === "good" ? "text-good" : "text-ink";
   return (

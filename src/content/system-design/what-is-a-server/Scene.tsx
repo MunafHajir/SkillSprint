@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useTicker } from "@/components/scene/useTicker";
 import { Metric, Slider, Toggle } from "@/components/scene/Controls";
 import { Laptop, Packet, ServerBot, type Mood } from "@/components/scene/pieces";
 import { StoryPlayer, type StoryStep } from "@/components/scene/StoryPlayer";
@@ -92,19 +93,7 @@ export default function WhatIsAServerScene() {
   const paramsRef = useRef(params);
   paramsRef.current = params;
 
-  // animation loop
-  useEffect(() => {
-    let raf = 0;
-    let last = performance.now();
-    const loop = (now: number) => {
-      const dt = now - last;
-      last = now;
-      setSim((s) => tick(s, paramsRef.current, dt));
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+  useTicker((dt) => setSim((s) => tick(s, paramsRef.current, dt)));
 
   const goTo = (i: number) => {
     const next = Math.max(0, Math.min(STEPS.length - 1, i));

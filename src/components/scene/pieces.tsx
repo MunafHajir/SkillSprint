@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { along, flightAt, type Flight } from "./path";
 
 /**
  * Reusable illustrated pieces for Concept scenes (SVG, coordinates in the parent viewBox).
@@ -124,15 +125,160 @@ export function Laptop({
 
 export type PacketKind = "request" | "response" | "fail";
 
-export function Packet({ x, y, kind, text }: { x: number; y: number; kind: PacketKind; text: string }) {
-  const fill = kind === "request" ? "#2f6fea" : kind === "response" ? "#1f9d63" : "#d64545";
+export const PACKET_COLORS = { request: "#2f6fea", response: "#1f9d63", fail: "#d64545" } as const;
+
+export function Packet({
+  x,
+  y,
+  kind = "request",
+  text,
+  color,
+}: {
+  x: number;
+  y: number;
+  kind?: PacketKind;
+  text: string;
+  /** overrides the colour picked by `kind` */
+  color?: string;
+}) {
+  const fill = color ?? PACKET_COLORS[kind];
+  const w = Math.max(44, text.length * 6.4 + 14);
   return (
     <g transform={`translate(${x} ${y})`}>
-      <rect x={-22} y={-11} width={44} height={22} rx={6} fill={fill} />
-      <path d="M-22 -9 L0 3 L22 -9" stroke="#fff" strokeOpacity={0.5} strokeWidth={1.5} fill="none" />
+      <rect x={-w / 2} y={-11} width={w} height={22} rx={6} fill={fill} />
+      <path d={`M${-w / 2} -9 L0 3 L${w / 2} -9`} stroke="#fff" strokeOpacity={0.5} strokeWidth={1.5} fill="none" />
       <text x={0} y={5} textAnchor="middle" fontSize={10} fontWeight={800} fill="#fff">
         {text}
       </text>
+    </g>
+  );
+}
+
+/** Renders every flight that is in the air at time t, plus a little "poof" where lost ones vanished. */
+export function Flights({ flights, t }: { flights: Flight[]; t: number }) {
+  return (
+    <>
+      {flights.map((f) => {
+        const at = flightAt(f, t);
+        if (at) return <Packet key={f.id} x={at.pos.x} y={at.pos.y} text={f.label} color={f.color} />;
+        // lost: show a fading ✕ for a moment where it vanished
+        if (f.lostAt !== undefined && t >= f.start + f.dur && t < f.start + f.dur + 700) {
+          const p = along(f.path, f.lostAt);
+          const fade = 1 - (t - f.start - f.dur) / 700;
+          return (
+            <g key={f.id} transform={`translate(${p.x} ${p.y})`} opacity={fade}>
+              <circle r={14} fill="#d64545" opacity={0.15} />
+              <text y={6} textAnchor="middle" fontSize={18} fontWeight={800} fill="#d64545">
+                ✕
+              </text>
+            </g>
+          );
+        }
+        return null;
+      })}
+    </>
+  );
+}
+
+/** A network router: a small box with antennas and blinking lights. */
+export function Router({ x, y, label, sub, busy = false, down = false }: { x: number; y: number; label: string; sub?: string; busy?: boolean; down?: boolean }) {
+  const stroke = down ? "#9a948a" : busy ? "#c2389a" : "#5b6272";
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <path d="M-18 -16 l-6 -16 M18 -16 l6 -16" stroke={stroke} strokeWidth={3} strokeLinecap="round" />
+      <rect x={-34} y={-18} width={68} height={34} rx={10} fill={down ? "#ece8e1" : busy ? "#fbe8f3" : "#fff"} stroke={stroke} strokeWidth={2.5} />
+      {[-16, -4, 8].map((dx, i) => (
+        <circle key={dx} cx={dx} cy={-1} r={3.5} fill={down ? "#c9c4bb" : busy && i !== 1 ? "#c2389a" : "#1f9d63"} />
+      ))}
+      <text x={0} y={34} textAnchor="middle" fontSize={11.5} fontWeight={700} fill="#1f2430">
+        {label}
+      </text>
+      {sub && (
+        <text x={0} y={48} textAnchor="middle" fontSize={10.5} fill="#5b6272" fontFamily="var(--font-geist-mono)">
+          {sub}
+        </text>
+      )}
+    </g>
+  );
+}
+
+/** A small server with a role label, e.g. a DNS name server. */
+export function NameServer({
+  x,
+  y,
+  role,
+  label,
+  active = false,
+  down = false,
+}: {
+  x: number;
+  y: number;
+  role: string;
+  label: string;
+  active?: boolean;
+  down?: boolean;
+}) {
+  const stroke = down ? "#9a948a" : active ? "#c2389a" : "#2f6fea";
+  const body = down ? "#e4e0d8" : active ? "#fbe8f3" : "#dfe9ff";
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <ellipse cx={0} cy={38} rx={38} ry={6} fill="#000" opacity={0.06} />
+      <rect x={-36} y={-34} width={72} height={68} rx={14} fill={body} stroke={stroke} strokeWidth={2.5} />
+      <rect x={-24} y={-24} width={48} height={26} rx={8} fill="#fff" stroke={stroke} strokeWidth={1.5} />
+      {down ? (
+        <path d="M-12 -11 h8 M4 -11 h8" stroke="#7d776d" strokeWidth={2.5} strokeLinecap="round" />
+      ) : (
+        <>
+          <circle cx={-8} cy={-13} r={3} fill="#1f2430" />
+          <circle cx={8} cy={-13} r={3} fill="#1f2430" />
+          <path d="M-6 -6 q6 5 12 0" stroke="#1f2430" strokeWidth={2} fill="none" strokeLinecap="round" />
+        </>
+      )}
+      <text x={0} y={22} textAnchor="middle" fontSize={10.5} fontWeight={800} fill={stroke}>
+        {role}
+      </text>
+      <text x={0} y={54} textAnchor="middle" fontSize={11.5} fontWeight={700} fill="#1f2430">
+        {label}
+      </text>
+    </g>
+  );
+}
+
+/** A padlock, drawn around (x, y). */
+export function Lock({ x, y, open = false, color = "#1f9d63", size = 1 }: { x: number; y: number; open?: boolean; color?: string; size?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${size})`}>
+      <path d={open ? "M-6 -4 v-6 a6 6 0 0 1 12 0" : "M-6 -2 v-6 a6 6 0 0 1 12 0 v6"} stroke={color} strokeWidth={2.5} fill="none" />
+      <rect x={-9} y={-3} width={18} height={14} rx={3} fill={color} />
+      <circle cx={0} cy={4} r={2} fill="#fff" />
+    </g>
+  );
+}
+
+/** An eavesdropper sitting on the wire, with a thought bubble showing what they can read. */
+export function Snooper({ x, y, sees, tone }: { x: number; y: number; sees?: string; tone: "reads" | "blind" | "idle" }) {
+  const bubble = tone === "reads" ? "#d64545" : tone === "blind" ? "#1f9d63" : "#5b6272";
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      {/* hood + face */}
+      <path d="M-26 30 q0 -50 26 -50 q26 0 26 50 z" fill="#3a3f4c" />
+      <ellipse cx={0} cy={6} rx={15} ry={14} fill="#f1d9c0" />
+      <rect x={-15} y={-2} width={30} height={9} rx={4} fill="#1f2430" />
+      <circle cx={-7} cy={2.5} r={2} fill="#9fe0ff" />
+      <circle cx={7} cy={2.5} r={2} fill="#9fe0ff" />
+      <path d="M-5 14 q5 3 10 0" stroke="#7a5a44" strokeWidth={1.8} fill="none" strokeLinecap="round" />
+      <text x={0} y={46} textAnchor="middle" fontSize={11.5} fontWeight={700} fill="#1f2430">
+        Snooper on the network
+      </text>
+      {sees && (
+        <g>
+          <rect x={34} y={-44} width={Math.max(90, sees.length * 6.6 + 20)} height={26} rx={13} fill="#fff" stroke={bubble} strokeWidth={2} />
+          <circle cx={30} cy={-14} r={4} fill="#fff" stroke={bubble} strokeWidth={2} />
+          <text x={44} y={-27} fontSize={11.5} fontWeight={700} fill={bubble} fontFamily="var(--font-geist-mono)">
+            {sees}
+          </text>
+        </g>
+      )}
     </g>
   );
 }

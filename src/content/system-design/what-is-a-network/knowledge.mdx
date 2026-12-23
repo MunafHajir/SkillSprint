@@ -1,0 +1,51 @@
+## A network is machines that can reach each other
+
+A **network** is a set of computers connected so they can send each other messages. Your home Wi-Fi is a small
+network. The **internet** is a network of networks: millions of them, joined together.
+
+Every client–server conversation from the last topic travels over one.
+
+## IP address: which machine
+
+Each machine on a network has an **IP address**, like a street address for a computer:
+
+- `192.168.1.5`: a typical address inside a home network.
+- `93.184.215.14`: an address on the public internet.
+
+Every message carries two addresses: **where it's from** and **where it's going**. That's how the reply finds its
+way back.
+
+> You almost never type IP addresses. Names like `example.com` are turned into IPs for you. That's **DNS**, two topics from now.
+
+## Port: which program
+
+One machine runs many programs that want messages: a web server, a database, SSH. The **port** number says which one
+a message is for:
+
+| Port | Usually |
+|---|---|
+| `80` / `443` | web server (HTTP / HTTPS) |
+| `5432` | PostgreSQL database |
+| `22` | SSH (remote login) |
+
+So a full destination looks like `93.184.215.14:443`: **IP gets you to the machine, port gets you to the program.**
+
+## Packets and routers
+
+A message isn't sent in one piece. It's split into small, numbered **packets** (usually up to about 1,500 bytes each).
+
+No cable runs straight from your laptop to the server. Packets go **hop by hop** through **routers**. Each router
+looks at the destination IP and passes the packet to a neighbour that's closer. Different packets can take different
+routes and arrive out of order; the receiver uses the numbers to put them back together.
+
+If a link breaks, routers find another way. The internet was designed to **route around damage**.
+
+## Packets get lost
+
+Routers that are overloaded simply **drop** packets. Two ways to deal with that:
+
+- **TCP** (used by the web, databases, SSH): the receiver confirms what it got, and the sender **resends** anything
+  that wasn't confirmed. Everything arrives, complete and in order, sometimes later.
+- **UDP** (used by video calls, games): no confirmations, no resending. Faster, but a lost packet is just gone.
+
+That's why a bad network feels **slow** rather than broken: TCP keeps resending until the message gets through.
