@@ -1,0 +1,53 @@
+## The internet's phone book
+
+Computers connect to **IP addresses** like `93.184.215.14`. People remember **names** like `example.com`.
+**DNS** (the Domain Name System) turns one into the other. Every request you saw in the last topic started with a
+DNS lookup.
+
+Names also let you **move** a service: point `example.com` at a new IP and users follow, without changing anything
+on their side.
+
+## Who does the lookup
+
+Your laptop asks a **recursive resolver**: a server run by your ISP, your company, or a public one like
+`1.1.1.1` (Cloudflare) or `8.8.8.8` (Google). The resolver does all the work and returns the final answer.
+
+If it doesn't have the answer cached, it walks down the DNS **hierarchy**:
+
+1. **Root servers** know who runs each top-level domain: "for `.com`, ask these servers".
+2. **TLD servers** for `.com` know who runs each domain: "for `example.com`, ask `ns.example.com`".
+3. The **authoritative name server** for `example.com` knows the actual records: "`example.com` is `93.184.215.14`".
+
+No single server knows every name. Each one only knows who to ask next. That's what lets DNS scale to hundreds of
+millions of domains.
+
+## Record types
+
+A domain holds different **records** for different questions:
+
+| Type | Answers | Example |
+|---|---|---|
+| `A` | IPv4 address | `example.com → 93.184.215.14` |
+| `AAAA` | IPv6 address | `example.com → 2606:2800:…` |
+| `CNAME` | "this name is an alias of that name" | `www.github.com → github.com` |
+| `MX` | which servers accept email | `gmail.com → gmail-smtp-in.l.google.com` |
+
+## TTL and caching
+
+Every answer carries a **TTL** (time to live): how many seconds it may be **cached**. Resolvers, your operating
+system and your browser all keep answers until the TTL runs out, so most lookups take a millisecond instead of a
+trip around the world.
+
+TTL is a trade-off:
+
+- **Long TTL** (hours): fast lookups, less load, survives a name server outage for a while. But if you change the IP,
+  some users keep going to the **old one** until their cache expires.
+- **Short TTL** (seconds to minutes): changes spread quickly (useful for failover), at the cost of more lookups.
+
+> Before moving a site to a new server, teams often **lower the TTL** a day early, so the switch spreads fast.
+
+## When DNS breaks
+
+If a domain's name servers go down, cached answers keep working until they expire. After that, lookups **fail**,
+and users see the site as down, even though the web servers are perfectly healthy. "It's always DNS" is a running
+joke among engineers for a reason.

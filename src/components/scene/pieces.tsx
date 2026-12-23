@@ -103,6 +103,7 @@ export function Laptop({
   status?: { text: string; tone: "ok" | "fail" | "wait" };
 }) {
   const bubbleColor = status?.tone === "fail" ? "#d64545" : status?.tone === "ok" ? "#1f9d63" : "#c2389a";
+  const bubbleW = Math.max(60, (status?.text.length ?? 0) * 6.3 + 14);
   return (
     <g transform={`translate(${x} ${y})`}>
       <rect x={-32} y={-22} width={64} height={40} rx={6} fill="#fff" stroke="#1f2430" strokeWidth={2.5} />
@@ -113,7 +114,7 @@ export function Laptop({
       </text>
       {status && (
         <g>
-          <rect x={-30} y={-46} width={60} height={18} rx={9} fill={bubbleColor} />
+          <rect x={-bubbleW / 2} y={-46} width={bubbleW} height={18} rx={9} fill={bubbleColor} />
           <text x={0} y={-33} textAnchor="middle" fontSize={10.5} fontWeight={700} fill="#fff">
             {status.text}
           </text>
