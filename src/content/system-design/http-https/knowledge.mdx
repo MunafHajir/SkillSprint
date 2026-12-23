@@ -1,0 +1,76 @@
+## HTTP: the language of the web
+
+**HTTP** is how browsers, apps and servers talk. It's surprisingly simple: a **request** goes out, a **response**
+comes back, and both are mostly plain text.
+
+A request:
+
+```
+POST /transfer HTTP/1.1          ← method, path, version
+Host: bank.example               ← headers
+Cookie: session=abc123
+Content-Type: application/x-www-form-urlencoded
+
+to=bob&amount=10                 ← body
+```
+
+A response:
+
+```
+HTTP/1.1 200 OK                  ← status line
+Content-Type: text/html
+
+<html>…                          ← body
+```
+
+## Methods and status codes
+
+The **method** says what you want to do:
+
+| Method | Meaning |
+|---|---|
+| `GET` | read something |
+| `POST` | create or submit something |
+| `PUT` / `PATCH` | replace / update something |
+| `DELETE` | remove something |
+
+The **status code** says how it went. The first digit is the family:
+
+| Code | Family | Examples |
+|---|---|---|
+| `2xx` | success | `200 OK`, `201 Created` |
+| `3xx` | go elsewhere | `301 Moved Permanently`, `304 Not Modified` |
+| `4xx` | **your** mistake | `400 Bad Request`, `401 Unauthorized`, `404 Not Found`, `429 Too Many Requests` |
+| `5xx` | **the server's** mistake | `500 Internal Server Error`, `503 Service Unavailable` |
+
+Getting these right matters in system design: caches, load balancers and clients all make decisions from them.
+
+## The problem with plain HTTP
+
+Plain HTTP travels as readable text through every router, Wi-Fi hotspot and network on the path. Anyone there can:
+
+- **Read** it: passwords, session cookies, personal data.
+- **Change** it: rewrite a bank transfer, inject ads or malware into a page.
+- **Pretend** to be the server: you'd have no way to tell.
+
+## HTTPS = HTTP inside TLS
+
+**HTTPS** is the same HTTP, sent through a **TLS** connection. TLS adds three guarantees:
+
+1. **Encryption**: on the wire it's scrambled bytes. Observers still see *which site* you connect to (its name and
+   IP), but not paths, headers or bodies.
+2. **Integrity**: if anyone changes a single byte, the receiver detects it and drops the connection.
+3. **Identity**: the server presents a **certificate**, signed by a **certificate authority** your device trusts,
+   proving it owns the name. Browsers refuse certificates that are **expired**, **self-signed**, or issued for
+   **another name**.
+
+The cost is the **TLS handshake**: one extra round trip on a new connection (from the request journey topic).
+Encryption itself is cheap on modern hardware.
+
+> Today HTTPS is the default. Sites redirect `http://` to `https://` with a `301`, and browsers label plain
+> HTTP pages "Not secure".
+
+## Where TLS ends
+
+In real systems TLS is often **terminated** at a load balancer or CDN: it decrypts the traffic, then forwards it to
+app servers on a private network. You'll meet this again in Load balancing and CDNs.
