@@ -1,0 +1,54 @@
+## Two different kinds of "fast"
+
+When people say a system is fast, they mean one of two things:
+
+- **Latency**: how long **one** request takes, from sending it until the answer arrives. Measured in milliseconds (ms).
+- **Throughput**: how **many** requests the system finishes per second. Measured in requests per second (req/s).
+
+Think of a highway. Latency is how long your drive takes. Throughput is how many cars get through per hour. A
+wider highway moves more cars without making your own drive any shorter.
+
+## Where latency comes from
+
+One request's latency is the sum of its parts:
+
+| Part | What happens | Typical size |
+|---|---|---|
+| Network | the request and response travel | 1 ms (same building) to 150 ms+ (other continent) |
+| Waiting | the request sits in a queue until the server is free | 0 ms when quiet, seconds when overloaded |
+| Processing | the server does the actual work | 1 ms to hundreds of ms |
+
+The middle one is the sneaky one. It's zero when the server is quiet and it **grows fast** when the server is busy.
+
+## Capacity: the most a server can finish
+
+A server works on a fixed number of requests at once (its **slots**: threads, workers, CPU cores). If it has 2 slots
+and each request takes 0.5 s of work, it can finish at most:
+
+> 2 slots × (1 ÷ 0.5 s) = **4 requests per second**
+
+That's its **capacity**. Send 3 req/s and it keeps up. Send 6 req/s and 2 extra requests pile up in the queue **every
+second**. The queue never empties, so waiting time keeps growing until requests time out.
+
+That's the key lesson: **past capacity, throughput stops rising and latency explodes.** In practice it already gets
+bad around 70–80% of capacity, because requests don't arrive perfectly evenly.
+
+## Averages hide the slow ones
+
+If 99 requests take 100 ms and one takes 5 seconds, the average looks fine, but that one user waited 5 seconds. So
+teams track **percentiles**:
+
+- **p50** (median): half of requests are faster than this.
+- **p95**: 95% are faster; the slowest 1 in 20 are slower.
+- **p99**: the slowest 1 in 100.
+
+A page that makes 20 backend calls hits a p95-slow call on most loads, so tail latency matters more than it looks.
+
+## Improving each one
+
+- **Lower latency**: do less work per request, make fewer round trips, move servers closer to users, avoid queues.
+- **Higher throughput**: add slots or servers (do more in parallel), or make each request cheaper.
+- Making each request **faster** improves **both**. Adding **parallelism** improves throughput, not the latency of a
+  quiet system.
+- Some tricks trade one for the other: **batching** (collect requests and handle them together) raises throughput
+  but makes each request wait for its batch.
