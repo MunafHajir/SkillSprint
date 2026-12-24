@@ -15,6 +15,7 @@ import { sqlVsNosql } from "./system-design/sql-vs-nosql";
 import { indexes } from "./system-design/indexes";
 import { transactions } from "./system-design/transactions";
 import { replication } from "./system-design/replication";
+import { sharding } from "./system-design/sharding";
 
 /**
  * Built topic content, keyed `${category}/${topic}`.
@@ -37,6 +38,7 @@ export const topicContent: Record<string, TopicContent> = {
   "system-design/indexes": indexes,
   "system-design/transactions": transactions,
   "system-design/replication": replication,
+  "system-design/sharding": sharding,
 };
 
 export const isTopicBuilt = (category: string, topic: string) => `${category}/${topic}` in topicContent;

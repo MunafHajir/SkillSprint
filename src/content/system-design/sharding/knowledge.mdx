@@ -1,0 +1,39 @@
+## When one database isn't enough
+
+[Replication](/learn/system-design/replication) gives you more copies, so more **reads**. But every copy still holds
+**all** the data, and every **write** still goes to one leader. When Snip's data no longer fits on one machine, or
+writes outgrow one leader, you need to **split the data itself**.
+
+That's **sharding** (also called **partitioning**): each **shard** is a separate database holding **part** of the
+rows. Users A–H on shard 1, I–P on shard 2, and so on. Each shard is usually replicated too.
+
+## Picking the shard key
+
+The app decides which shard a row lives on from a **shard key**, such as `user_id`. Common strategies:
+
+| Strategy | How | Good | Bad |
+|---|---|---|---|
+| **Range** | key ranges: A–H, I–P, Q–Z (or dates) | range queries stay on one shard | uneven: some ranges are far busier than others |
+| **Hash** | `hash(key) % number_of_shards` | spreads data and load evenly | range queries hit every shard; changing the number of shards moves most rows |
+| **Directory** | a lookup table: key → shard | total flexibility | the lookup table is one more thing to keep fast and available |
+| **Geography** | by the user's region | data close to users, helps with data laws | uneven when regions differ in size |
+
+A good shard key spreads load evenly **and** matches how you query. For Snip, `user_id` works well: almost every
+page is about one user's photos, so it lands on one shard.
+
+## The hard parts
+
+- **Hot shards.** Hashing spreads *keys* evenly, not *traffic*. When a celebrity with 50 million followers posts, the
+  one shard holding their data takes the heat. Fixes: cache hot keys, give very hot keys special treatment, or split
+  them further.
+- **Queries across shards.** "Search all users named Sam" has to ask **every** shard and merge the answers
+  (*scatter-gather*). That's slower, and it's why the shard key should match your common queries.
+- **No easy joins or transactions across shards.** Data that's often used together should share a shard key (a user
+  and their photos, say).
+- **Resharding.** With `hash % N`, going from 3 shards to 4 moves **most** rows to a different shard. Moving data
+  while serving traffic is one of the hardest operations in a database. [Consistent hashing](/learn/system-design/consistent-hashing)
+  (next topic) fixes most of this.
+
+> Sharding adds a lot of complexity. Before sharding, try a bigger machine, read replicas, caching and archiving old
+> data. Many large apps run on one well-tuned primary for years. When you do need it, managed databases (Vitess,
+> Citus, CockroachDB, DynamoDB, …) handle much of the routing and resharding for you.
