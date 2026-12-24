@@ -1,0 +1,49 @@
+## A front door for your servers
+
+As Snip grows, it stops being one app. There's the **API** the mobile app talks to, an **image service** that serves
+photos, and an **admin** tool for the team. Should the app talk to all three directly?
+
+It could. But then each service needs its own public address, its own HTTPS certificate, its own login check and its
+own protection against abuse. That's the same work copied three times, and three doors for attackers to try.
+
+The usual answer is a **reverse proxy**: one server that sits in front of all the others. Clients only ever talk to
+it, and it forwards each request to the right server behind it.
+
+> A **forward proxy** sits in front of *clients* (like a company proxy that all employees browse through).
+> A **reverse proxy** sits in front of *servers*. Clients usually don't even know it's there.
+
+## What the front door does
+
+Because every request passes through it, the reverse proxy is the natural place for jobs that every service would
+otherwise repeat:
+
+- **Routing**: `/api/*` goes to the API servers, `/img/*` to the image service, `/admin/*` to the admin tool.
+- **TLS termination**: HTTPS ends here. Traffic behind it travels on the private network, so services don't each need
+  certificates. (Some setups re-encrypt inside too.)
+- **Load balancing**: spread requests across the copies of each service.
+- **Authentication**: reject requests without a valid login or API key before they reach a service.
+- **Rate limiting**: slow down clients that send too much (it gets its own topic in Stage 5).
+- **Caching and compression** of common responses.
+- **Logging and request IDs**, so one request can be followed through every service.
+- **Hiding the inside**: you can move, split or rename services and only the proxy's routes change.
+
+## Load balancer, reverse proxy, API gateway?
+
+The names overlap a lot, and one product often does all three.
+
+| Name | Main idea | Typical extras |
+|---|---|---|
+| **Load balancer** | Spread traffic across copies of **one** service | Health checks |
+| **Reverse proxy** | One front door for **many** servers | TLS, routing, caching, compression |
+| **API gateway** | A reverse proxy built for **APIs** | API keys and login checks, per-client rate limits, request transforms, usage stats |
+
+Common choices: **nginx**, **HAProxy**, **Envoy**, **Traefik**, **Kong**, or a cloud service such as AWS API Gateway.
+
+## The costs
+
+- **One more hop.** Usually about a millisecond inside a data centre, so rarely a problem.
+- **A single point of failure.** Everything goes through it, so you run **several** behind DNS or a cloud balancer,
+  just like any other server.
+- **The "god box" trap.** It's tempting to put business rules in the gateway because every request passes through.
+  Don't: keep it to shared plumbing (routing, TLS, auth checks, limits) and leave decisions like pricing or permissions
+  on specific data to the services.

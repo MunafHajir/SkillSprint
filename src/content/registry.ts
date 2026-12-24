@@ -10,6 +10,7 @@ import { loadBalancing } from "./system-design/load-balancing";
 import { caching } from "./system-design/caching";
 import { cdns } from "./system-design/cdns";
 import { statelessSessions } from "./system-design/stateless-sessions";
+import { reverseProxyGateway } from "./system-design/reverse-proxy-gateway";
 
 /**
  * Built topic content, keyed `${category}/${topic}`.
@@ -27,6 +28,7 @@ export const topicContent: Record<string, TopicContent> = {
   "system-design/caching": caching,
   "system-design/cdns": cdns,
   "system-design/stateless-sessions": statelessSessions,
+  "system-design/reverse-proxy-gateway": reverseProxyGateway,
 };
 
 export const isTopicBuilt = (category: string, topic: string) => `${category}/${topic}` in topicContent;
