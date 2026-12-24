@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { MotionConfig } from "motion/react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { getCategory } from "@/content/categories";
 import { isTopicBuilt, topicContent } from "@/content/registry";
 import { LAYER_META, LAYER_ORDER, type LayerType } from "@/content/types";
 import { bestScore } from "@/lib/progress/derive";
 import { layerKey, useHydrated, useProgress } from "@/lib/progress/store";
-import { InSlot, PanelSlot, useSidebarSlot } from "@/components/shell/slots";
+import { InSlot, PanelSlot, StoryEndSlot, useSidebarSlot } from "@/components/shell/slots";
 import { Check } from "./Check";
 import { CompleteBar } from "./CompleteBar";
 import { layerStyles } from "./layerStyles";
@@ -38,6 +38,8 @@ export function TopicView({ category, topic, embed = false }: { category: string
   const sidebar = useSidebarSlot();
   const [picked, setPicked] = useState<LayerType | null>(null);
   const [panel, setPanel] = useState<HTMLElement | null>(null);
+  // Visualize: has the learner reached the last story step? (resets per part)
+  const [storyEnd, setStoryEnd] = useState<{ key: string; atEnd: boolean }>({ key: "", atEnd: false });
 
   // default: first layer not completed yet
   const firstOpen = layers.find((l) => !progress.layers[layerKey(category, topic, l)]?.completedAt) ?? layers[0];
@@ -60,16 +62,20 @@ export function TopicView({ category, topic, embed = false }: { category: string
   const topicIndex = cat.topics.indexOf(meta);
   const nextTopic = cat.topics.slice(topicIndex + 1).find((t) => isTopicBuilt(category, t.slug));
 
+  const setStoryEndFor = useCallback((atEnd: boolean) => setStoryEnd({ key, atEnd }), [key]);
+
   const go = (l: LayerType) => {
     setPicked(l);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const intro = PANEL_INTRO[active];
+  const atStoryEnd = storyEnd.key === key && storyEnd.atEnd;
 
   return (
     <MotionConfig reducedMotion="user">
     <PanelSlot.Provider value={panel}>
+    <StoryEndSlot.Provider value={setStoryEndFor}>
       <div className="xl:grid xl:min-h-screen xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start">
         {/* stage */}
         <div className="min-w-0 px-4 pb-6 pt-5 sm:px-6 xl:px-8 xl:pt-7">
@@ -144,24 +150,25 @@ export function TopicView({ category, topic, embed = false }: { category: string
         <aside
           data-tour="panel"
           aria-label="Explanation and controls"
-          className="border-t border-line bg-card xl:sticky xl:top-0 xl:h-screen xl:overflow-y-auto xl:border-l xl:border-t-0"
+          className="border-t border-line bg-[#f5f1ea] xl:sticky xl:top-0 xl:h-screen xl:overflow-y-auto xl:border-l xl:border-t-0"
         >
-          <div className="mx-auto flex max-w-2xl flex-col gap-5 p-5 xl:min-h-full xl:max-w-none">
+          <div className="mx-auto flex max-w-2xl flex-col gap-4 p-5 xl:min-h-full xl:max-w-none">
             {intro.body && (
-              <section>
+              <section className="rounded-2xl border-2 border-knowledge/50 bg-card p-4">
                 <p className={`text-[11px] font-extrabold uppercase tracking-[0.08em] ${st.text}`}>{intro.title}</p>
                 <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">{intro.body}</p>
               </section>
             )}
             {/* StoryPlayer / SkillLab put their explanation and controls here */}
-            <div ref={setPanel} className="flex flex-col gap-5 empty:hidden" key={`slot-${active}`} />
-            <div className="border-t border-line pt-5" data-tour="check">
+            <div ref={setPanel} className="flex flex-col gap-4 empty:hidden" key={`slot-${active}`} />
+            <div data-tour="check">
               <Check key={`check-${key}`} layerKey={key} type={active} questions={layer.check} />
             </div>
-            <div data-tour="check" className="flex flex-col gap-3 bg-card xl:sticky xl:bottom-0 xl:-mx-5 xl:-mb-5 xl:mt-auto xl:px-5 xl:pb-5 xl:pt-2">
+            <div data-tour="check" className="flex flex-col gap-3 bg-[#f5f1ea] xl:sticky xl:bottom-0 xl:-mx-5 xl:-mb-5 xl:mt-auto xl:px-5 xl:pb-5 xl:pt-3 xl:shadow-[0_-10px_16px_-12px_rgba(31,36,48,.25)]">
               <CompleteBar
                 layerKey={key}
                 type={active}
+                emphasis={active !== "concept" || atStoryEnd}
                 doneCount={doneCount}
                 total={layers.length}
                 onNext={nextLayer ? () => go(nextLayer) : undefined}
@@ -184,6 +191,7 @@ export function TopicView({ category, topic, embed = false }: { category: string
         <LayerSteps layers={states} active={active} upNext={nextLayer} onPick={go} />
         <StageList cat={cat} current={meta} progress={progress} />
       </InSlot>
+    </StoryEndSlot.Provider>
     </PanelSlot.Provider>
     </MotionConfig>
   );

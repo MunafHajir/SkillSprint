@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { InSlot, usePanelSlot } from "@/components/shell/slots";
+import { InSlot, usePanelSlot, useStoryEnd } from "@/components/shell/slots";
 import { CloseIcon, ExpandIcon } from "@/components/shell/icons";
 
 export type StoryStep = {
@@ -38,6 +38,11 @@ export function StoryPlayer({
   const last = step === steps.length - 1;
   const stageRef = useRef<HTMLDivElement>(null);
   const [full, setFull] = useState(false);
+  const reportEnd = useStoryEnd();
+
+  useEffect(() => {
+    reportEnd?.(last);
+  }, [last, reportEnd]);
 
   useEffect(() => {
     const onChange = () => setFull(document.fullscreenElement === stageRef.current);
@@ -79,7 +84,7 @@ export function StoryPlayer({
   );
 
   const story = (
-    <section aria-label="Story" className="flex flex-col gap-3">
+    <section aria-label="Story" className="flex flex-col gap-3 rounded-2xl border-2 border-concept/50 bg-card p-4 shadow-[0_4px_16px_-6px_rgba(194,56,154,.35)]">
       <div className="flex items-center gap-1.5">
         {steps.map((st, i) => (
           <button
@@ -122,13 +127,15 @@ export function StoryPlayer({
         >
           ← Back
         </button>
-        <button
-          onClick={() => onStep(step + 1)}
-          disabled={last}
-          className="h-11 flex-[2] rounded-full bg-concept text-sm font-bold text-white disabled:opacity-40"
-        >
-          {last ? "Your turn: play with it" : "Next →"}
-        </button>
+        {last ? (
+          <span className="flex h-11 flex-[2] items-center justify-center rounded-full bg-concept-soft text-sm font-bold text-concept">
+            Now try the settings ↓
+          </span>
+        ) : (
+          <button onClick={() => onStep(step + 1)} className="h-11 flex-[2] rounded-full bg-concept text-sm font-bold text-white">
+            Next →
+          </button>
+        )}
       </div>
     </section>
   );
@@ -136,13 +143,13 @@ export function StoryPlayer({
   const controls = (
     <>
       {settings && (
-        <section aria-label="Settings" className="border-t border-line pt-5">
+        <section aria-label="Settings" className="rounded-2xl border border-line bg-card p-4">
           <p className={`${label} mb-3`}>Try it</p>
           <div className="space-y-4">{settings}</div>
         </section>
       )}
       {metrics && (
-        <section aria-label="What's happening" className="border-t border-line pt-5">
+        <section aria-label="What's happening" className="rounded-2xl border border-line bg-card p-4">
           <p className={`${label} mb-3`}>What&apos;s happening</p>
           {metrics}
         </section>
@@ -165,7 +172,7 @@ export function StoryPlayer({
   return (
     <div className="space-y-4">
       {stageBox}
-      <div className="space-y-5 rounded-3xl border border-line bg-card p-5">
+      <div className="space-y-4">
         {story}
         {controls}
       </div>

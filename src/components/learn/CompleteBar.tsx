@@ -7,7 +7,6 @@ import { categories } from "@/content/categories";
 import { LAYER_META, type LayerType } from "@/content/types";
 import { badges, layerXp } from "@/lib/progress/derive";
 import { progressActions, useProgress } from "@/lib/progress/store";
-import { layerStyles } from "./layerStyles";
 
 const CONFETTI = ["#2f6fea", "#c2389a", "#c77700", "#1f9d63", "#ff9f43"];
 
@@ -61,6 +60,7 @@ function Confetti() {
 export function CompleteBar({
   layerKey,
   type,
+  emphasis = true,
   doneCount,
   total,
   onNext,
@@ -69,6 +69,8 @@ export function CompleteBar({
 }: {
   layerKey: string;
   type: LayerType;
+  /** false while the learner is still mid-way (Visualize before the last story step): show a quieter button */
+  emphasis?: boolean;
   /** layers of this topic done, including this one once complete */
   doneCount: number;
   total: number;
@@ -80,7 +82,6 @@ export function CompleteBar({
   const reduced = !!useReducedMotion();
   const rec = progress.layers[layerKey];
   const done = !!rec?.completedAt;
-  const st = layerStyles[type];
   const xp = layerXp(type, rec);
   // badges earned before the click, so we can show what this click unlocked
   const [before, setBefore] = useState<Set<string> | null>(null);
@@ -97,13 +98,28 @@ export function CompleteBar({
   };
 
   if (!done) {
-    return (
-      <button
+    return emphasis ? (
+      <motion.button
+        key="strong"
+        initial={reduced ? false : { scale: 0.96 }}
+        animate={{ scale: 1 }}
+        transition={{ type: "spring", stiffness: 400, damping: 18 }}
         onClick={complete}
-        className={`flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-bold text-white shadow-sm transition-transform hover:-translate-y-0.5 ${st.bg}`}
+        className="flex h-12 items-center justify-center gap-2 rounded-full bg-good text-[15px] font-bold text-white shadow-sm transition-transform hover:-translate-y-0.5"
       >
-        Mark complete · +{LAYER_META[type].baseXp} XP
-      </button>
+        <span aria-hidden>✓</span> Mark {LAYER_META[type].label} complete · +{LAYER_META[type].baseXp} XP
+      </motion.button>
+    ) : (
+      <div className="flex flex-col gap-1.5">
+        <button
+          key="quiet"
+          onClick={complete}
+          className="flex h-11 items-center justify-center gap-2 rounded-full border-2 border-good/60 bg-card text-sm font-bold text-[#17784b] hover:border-good"
+        >
+          <span aria-hidden>✓</span> Mark complete · +{LAYER_META[type].baseXp} XP
+        </button>
+        <p className="text-center text-xs text-ink-soft">Finish the story first, or mark it complete any time.</p>
+      </div>
     );
   }
 

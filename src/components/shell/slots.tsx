@@ -18,3 +18,7 @@ export const usePanelSlot = () => useContext(PanelSlot);
 export function InSlot({ node, children }: { node: HTMLElement | null; children: ReactNode }) {
   return node ? createPortal(children, node) : null;
 }
+
+/** Concept stories report whether the learner has reached the last step (TopicView uses it to emphasise "Mark complete"). */
+export const StoryEndSlot = createContext<((atEnd: boolean) => void) | null>(null);
+export const useStoryEnd = () => useContext(StoryEndSlot);

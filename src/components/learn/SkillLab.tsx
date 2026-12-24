@@ -28,7 +28,7 @@ export function SkillLab({ layer }: { layer: SkillLayer }) {
   const total = layer.steps.length;
 
   const summary = (
-    <section aria-label="Lab overview" className="flex flex-col gap-2.5">
+    <section aria-label="Lab overview" className="flex flex-col gap-2.5 rounded-2xl border-2 border-skill/50 bg-card p-4">
       <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-skill">Your lab</p>
       <p className="text-[15px] leading-relaxed text-ink-soft">{layer.intro}</p>
       <div className="mt-1 flex items-center gap-3">
