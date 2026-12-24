@@ -1,0 +1,47 @@
+## HTTP forgets you after every request
+
+Every HTTP request stands on its own. When Mo opens **Snip** (our little photo-sharing app) and then taps "my feed",
+the server gets two separate requests. Nothing in the protocol says they came from the same person.
+
+So how does Snip know Mo is logged in? With a **session**:
+
+1. Mo logs in. The server checks the password and writes a note: *session 42 = Mo*.
+2. It sends Mo's browser a **cookie** holding the number: `Set-Cookie: session=42`.
+3. The browser sends that cookie with every later request. The server reads `42`, looks up its note, and knows it's Mo.
+
+The note is **state**: something the server remembers between requests.
+
+## The problem starts when you add servers
+
+With one server, keeping sessions in its memory works fine. Then Snip grows and you
+[scale out](/learn/system-design/scaling-up-vs-out) behind a [load balancer](/learn/system-design/load-balancing).
+
+Mo logs in on server 1, so the note *session 42 = Mo* lives in server 1's memory. The next request goes to server 2,
+which has never heard of session 42. **Mo looks logged out.** Same story for a shopping cart, a half-filled form, or
+anything else kept in one server's memory.
+
+## Three ways out
+
+| Fix | How it works | Good | Watch out |
+|---|---|---|---|
+| **Sticky sessions** | The load balancer always sends Mo to the same server (by cookie or by hashing the user) | No code changes | Server dies → its sessions are gone. Load gets uneven. Deploys and scaling down log people out |
+| **Shared session store** | Sessions live in a separate fast store (often **Redis**). Any server looks them up | Servers become interchangeable | One extra network hop per request. The store must be fast and highly available |
+| **Client-side token** | The server **signs** a token ("this is Mo, until 18:00") and the client sends it back. Any server checks the signature | No lookup at all | Hard to cancel a token before it expires. Keep it small, and never trust an unsigned one |
+
+Sticky sessions are a quick patch. The shared store and signed tokens are the real fixes, and many systems use both:
+a short-lived token for speed plus a store for things like "log out everywhere".
+
+## What "stateless" really means
+
+A **stateless server** keeps nothing between requests that another server would need. It still has a database
+behind it; it just doesn't hold anything that only it knows.
+
+That's what makes everything else in this roadmap easy:
+
+- **Any** server can handle **any** request, so the load balancer can use any strategy.
+- You can add servers when traffic spikes and remove them later without logging anyone out.
+- A server can crash or be restarted during a deploy, and users don't notice.
+
+Sessions aren't the only hidden state. Watch for **uploaded files saved on the server's own disk** (put them in
+object storage), **in-memory caches** that must be correct (use a shared cache), and **scheduled jobs** that every
+copy of the server would run at once.
