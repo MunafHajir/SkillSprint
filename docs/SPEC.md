@@ -40,35 +40,49 @@ Rules:
 - Checks can be **retaken without limit**; the **best score** counts.
 - **All topics are open**; the roadmap highlights a **"Recommended next"** topic (first unfinished topic in roadmap order).
 
-## 4. System Design roadmap (18 topics)
+## 4. System Design roadmap (40 topics, 7 stages)
 
-`K` Knowledge · `C` Concept · `S` Skill
+Decided 2026-12-24 after researching roadmap.sh and fanout.sh. Full rationale, a scene idea and a lab idea per topic:
+[`docs/ROADMAP-RESEARCH.md`](ROADMAP-RESEARCH.md). Source of truth for order and parts: `src/content/system-design/roadmap.ts`.
+Slugs are stored in progress and are never renamed.
 
-**Stage 1 — Foundations** *(built first)*
-1. What is a server? — K C S (run a tiny server locally)
-2. What is a network? IPs, ports, packets — K C
-3. How a request travels client → server — K C S (trace it with `curl -v`)
-4. DNS: from a name to an IP — K C S (`dig` / `nslookup`)
-5. HTTP & HTTPS (what TLS adds) — K C S
+`U` Understand · `V` Visualize · `P` Practice
 
-**Stage 2 — Scaling**
-6. Latency & throughput — K C
-7. Scaling up vs out — K C
-8. Load balancing — K C S (nginx + 3 app servers)
-9. Caching — K C S (Redis)
-10. CDNs — K C
+1. **Foundations** (built): What is a server? · What is a network? · How a request travels · DNS · HTTP & HTTPS
+2. **Scaling the web tier**: Latency & throughput · Scaling up vs out · Load balancing · Caching · CDNs (all built) ·
+   Stateless servers & sessions · Reverse proxies & API gateways
+3. **Data**: SQL vs NoSQL · Indexes · Transactions & isolation · Replication · Sharding · Consistent hashing ·
+   CAP & consistency models · Unique IDs at scale · Object storage & big files
+4. **Services talking to services**: API styles (REST, gRPC, GraphQL) · Monolith vs microservices ·
+   Timeouts, retries & idempotency · Message queues · Pub/sub & event-driven design · Realtime (polling, SSE, WebSockets)
+5. **Reliability**: Availability, SLOs & the nines · Redundancy & failover · Rate limiting · Circuit breakers & bulkheads ·
+   Back pressure & load shedding · Observability (logs, metrics, traces)
+6. **The design method**: Requirements & trade-offs · Back-of-the-envelope estimation
+7. **Design problems** (V + P; the learner designs or builds it): URL shortener · News feed · Chat app · Ticket booking ·
+   Video upload & streaming
 
-**Stage 3 — Data**
-11. Databases: SQL vs NoSQL — K C
-12. Indexes — K C S
-13. Replication — K C
-14. Sharding — K C
-15. CAP theorem — K C
+- **Running example:** scenes follow one fictional app, **"Snip"**, as it grows from a laptop to millions of users.
+  Built topics adopt it gradually.
+- **Advanced track** (storage engines, consensus, search, geo, sketches, cloud-pattern catalogue): parked for later.
 
-**Stage 4 — Reliability & async**
-16. Message queues — K C S (queue lab)
-17. Rate limiting — K C S
-18. Capstone: build a URL shortener — S (build lab: write it in Node, stress it, then improve it with a cache, an index and a rate limit)
+## 4b. Case studies (separate track)
+
+The **story** of how a real product solves **one particular thing**. Format inspired by growth.design case studies,
+built our own way (details in `docs/ROADMAP-RESEARCH.md` §3b).
+
+- **Own menu entry and page**: Dashboard · Learn · Case Studies. Each case study lists the roadmap topics it uses as a
+  suggestion, not a lock, and shows as "Recommended" on the roadmap once those topics are done.
+- **Format:** title = company + the one thing ("Stripe: how a payment never charges twice"), about 6 min.
+  A fictional user does one everyday thing, then **8–14 click-through beats**, each an animated architecture scene with
+  1–3 narrator lines. Concept callouts link to roadmap topics. "What would you do?" choices come before key reveals,
+  then a scale moment with publicly reported numbers only, and a trade-off card at the end.
+- **Counts like a Visualize part:** check, Mark complete, 20 XP, feeds Visualize growth.
+  Stored as category `case-studies` (hidden from the category list), one `concept` layer per case study.
+- **Honesty rule:** labelled "based on public engineering talks and blogs, simplified", with sources listed and no logos.
+  Nothing is presented as internal or official.
+- **v1 set (6):** Stripe (payment never charged twice), WhatsApp (message to an offline phone), YouTube (upload to playable
+  everywhere), Uber (nearby driver in seconds), Instagram (feed loads instantly), flash-sale ticketing (surviving the
+  on-sale). Later: Netflix, Google Docs, Discord, Amazon cart.
 
 ## 5. Motivation & dashboard
 
@@ -97,13 +111,14 @@ Rules:
 | Badge | Earned when |
 |---|---|
 | First Step | first layer completed |
-| Stage Clear ×4 | every layer in a stage completed (one badge per stage) |
+| Stage Clear ×7 | every layer in a stage completed (one badge per stage) |
 | Hands Dirty | first Practice part completed |
 | Visual Thinker | 10 Visualize parts completed |
 | On Fire | 7-day streak |
 | Unstoppable | 30-day streak |
 | Perfectionist | 100% on 5 checks |
-| Architect | capstone completed |
+| Architect | all 5 design problems completed |
+| Story Collector | 5 case studies completed |
 
 ### Screens
 
@@ -135,9 +150,13 @@ Rules:
 Accounts / sign-in, backend & cross-device sync, payments, admin/CMS, SCORM/LTI, streak freezes,
 categories other than System Design.
 
-## 8. Build plan (agreed 2026-12-24)
+## 8. Build plan (updated 2026-12-24)
 
-1. App changes first: dashboard as start page, Dashboard · Learn menu, other categories hidden, welcome card, table fix.
-2. Then content in roadmap order: Stage 2 (6–10), Stage 3 (11–15), Stage 4 (16–18). One commit per topic.
-3. After each stage: screenshots and a **review pause** before the next stage.
-4. Later: Next.js 16 upgrade (after content). Hosting / deploy: not planned yet. The owner pushes to git.
+1. ✅ App changes: dashboard as start page, Dashboard · Learn menu, other categories hidden, welcome card, table fix.
+2. ✅ Stage 1 and the first 5 topics of Stage 2 are built.
+3. **Next: case-study prototype**: the Case Studies page plus **Stripe: how a payment never charges twice**, so the
+   story format can be reviewed and adjusted before more are made.
+4. Then roadmap content in stage order: finish Stage 2 (stateless sessions, reverse proxies), then Stages 3 → 7.
+   One commit per topic. Each case study is added once the roadmap topics it uses exist.
+5. After each stage: screenshots and a **review pause** before the next stage.
+6. Later: Next.js 16 upgrade (after content). Hosting / deploy: not planned yet. The owner pushes to git.

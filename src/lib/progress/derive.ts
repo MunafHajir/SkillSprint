@@ -161,6 +161,7 @@ export function badges(categories: Category[], p: ProgressData, now = new Date()
   const doneLayers = layers.filter(done);
   const { longest } = streakInfo(p, now);
   const perfectChecks = Object.values(p.layers).filter((r) => bestScore(r) === 100).length;
+  const capstones = layers.filter((l) => l.isCapstone);
 
   const sd = categories.find((c) => c.slug === "system-design");
   const stageBadges: Badge[] = (sd?.stages ?? []).map((s) => {
@@ -182,7 +183,8 @@ export function badges(categories: Category[], p: ProgressData, now = new Date()
     { id: "on-fire", title: "On Fire", description: "Reach a 7-day streak.", icon: "🔥", earned: longest >= 7 },
     { id: "unstoppable", title: "Unstoppable", description: "Reach a 30-day streak.", icon: "⚡", earned: longest >= 30 },
     { id: "perfectionist", title: "Perfectionist", description: "Score 100% on 5 checks.", icon: "💯", earned: perfectChecks >= 5 },
-    { id: "architect", title: "Architect", description: "Complete the capstone.", icon: "🏛️", earned: doneLayers.some((l) => l.isCapstone) },
+    { id: "architect", title: "Architect", description: "Complete all 5 design problems.", icon: "🏛️", earned: capstones.length > 0 && capstones.every(done) },
+    { id: "story-collector", title: "Story Collector", description: "Complete 5 case studies.", icon: "📚", earned: doneLayers.filter((l) => l.category === "case-studies").length >= 5 },
   ];
 }
 
