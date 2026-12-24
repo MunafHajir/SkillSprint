@@ -66,6 +66,7 @@ export function CompleteBar({
   onNext,
   nextLabel,
   nextTopic,
+  noun = "topic",
 }: {
   layerKey: string;
   type: LayerType;
@@ -77,6 +78,8 @@ export function CompleteBar({
   onNext?: () => void;
   nextLabel?: string;
   nextTopic?: { href: string; title: string };
+  /** what the parts belong to, e.g. "topic" or "case study" */
+  noun?: string;
 }) {
   const progress = useProgress();
   const reduced = !!useReducedMotion();
@@ -135,11 +138,11 @@ export function CompleteBar({
     >
       {celebrating && !reduced && <Confetti />}
       <p className="text-base font-extrabold text-[#17784b]" aria-live="polite">
-        {topicDone ? "Topic complete!" : `${LAYER_META[type].label} complete!`}{" "}
+        {topicDone ? `${noun.charAt(0).toUpperCase()}${noun.slice(1)} complete!` : `${LAYER_META[type].label} complete!`}{" "}
         <span className="tabular-nums">+{shown} XP</span>
       </p>
       <p className="mt-0.5 text-sm text-ink">
-        {doneCount} of {total} parts of this topic done
+        {total > 1 ? `${doneCount} of ${total} parts of this ${noun} done` : "Saved to your progress"}
         {celebrating && " · streak kept"}
       </p>
       {!celebrating && <p className="mt-0.5 text-xs text-ink-soft">A better check score raises the XP (up to +50%).</p>}

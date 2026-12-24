@@ -4,13 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useHydrated } from "@/lib/progress/store";
-import { BoltIcon, BookIcon, ChartIcon, FlameIcon } from "./icons";
+import { BoltIcon, BookIcon, ChartIcon, FlameIcon, StoryIcon } from "./icons";
 import { SidebarSlot } from "./slots";
 import { useStats } from "./useStats";
 
 const NAV = [
   { href: "/", label: "Dashboard", Icon: ChartIcon },
   { href: "/learn/system-design", label: "Learn", Icon: BookIcon },
+  { href: "/case-studies", label: "Case Studies", Icon: StoryIcon },
 ];
 
 const isOn = (path: string, href: string) => (href === "/" ? path === "/" || path === "/dashboard" : path.startsWith(href));
@@ -111,7 +112,7 @@ function MobileTabBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {NAV.map(({ href, label, Icon }) => {
         const on = isOn(path, href);

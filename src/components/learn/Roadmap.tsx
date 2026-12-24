@@ -7,6 +7,9 @@ import { LAYER_META, LAYER_ORDER } from "@/content/types";
 import { allLayers, progressPct, recommendedTopic } from "@/lib/progress/derive";
 import { layerKey, useHydrated, useProgress } from "@/lib/progress/store";
 import { layerStyles } from "./layerStyles";
+import { caseStudyList } from "@/content/case-studies/catalog";
+import { isCaseStudyBuilt } from "@/content/case-studies/registry";
+import { usesDone } from "@/components/case-study/CaseStudyList";
 
 export function Roadmap({ category }: { category: string }) {
   const cat = getCategory(category)!;
@@ -20,6 +23,15 @@ export function Roadmap({ category }: { category: string }) {
     return { done: ls.filter((l) => hydrated && progress.layers[l.key]?.completedAt).length, total: ls.length };
   };
   const rec = hydrated ? recommended : undefined;
+  // a case study becomes "Recommended" once every roadmap topic it uses is complete
+  const story = hydrated
+    ? caseStudyList.find(
+        (c) =>
+          isCaseStudyBuilt(c.slug) &&
+          !progress.layers[layerKey("case-studies", c.slug, "concept")]?.completedAt &&
+          usesDone(c.uses, progress).length === c.uses.length,
+      )
+    : undefined;
 
   return (
     <div>
@@ -52,6 +64,24 @@ export function Roadmap({ category }: { category: string }) {
             <p className="mt-0.5 text-sm text-[#cfd3dc]">{rec.summary}</p>
           </div>
           <span className="flex h-11 items-center rounded-full bg-[#ff9f43] px-5 font-extrabold text-ink">Go →</span>
+        </Link>
+      )}
+
+      {story && (
+        <Link
+          href={`/case-studies/${story.slug}`}
+          className="mt-3 flex flex-wrap items-center gap-3 rounded-3xl border-2 border-concept/50 bg-card p-4 transition-transform hover:-translate-y-0.5"
+        >
+          <span className="text-2xl" aria-hidden>
+            📚
+          </span>
+          <div className="min-w-[200px] flex-1">
+            <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-concept">Recommended case study</p>
+            <p className="font-bold">
+              {story.company}: {story.thing}
+            </p>
+          </div>
+          <span className="text-sm font-bold text-concept">Read the story →</span>
         </Link>
       )}
 

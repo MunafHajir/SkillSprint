@@ -1,5 +1,6 @@
 import type { Category } from "./types";
 import { systemDesign } from "./system-design/roadmap";
+import { caseStudies } from "./case-studies/catalog";
 
 const soon = (slug: string, title: string, tagline: string, emoji: string): Category => ({
   slug,
@@ -14,6 +15,8 @@ const soon = (slug: string, title: string, tagline: string, emoji: string): Cate
 /** Only `available` categories are shown anywhere in the app (v1: System Design). The rest stay switched off. */
 export const categories: Category[] = [
   systemDesign,
+  // hidden category: progress for the Case Studies track (its own page, not a roadmap)
+  caseStudies,
   soon("devops", "DevOps", "Ship, run and watch software in production.", "🚀"),
   soon("ai", "AI", "How models, embeddings and agents actually work.", "🧠"),
   soon("frontend", "Frontend", "Browsers, rendering and the UI stack.", "🎨"),
