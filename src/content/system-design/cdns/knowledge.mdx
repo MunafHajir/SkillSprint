@@ -1,0 +1,54 @@
+## Distance is the one thing you can't optimise away
+
+Light in fibre covers about 200 km per millisecond. That sounds fast, until you do the sums:
+
+| From → to a server in Virginia | Round trip |
+|---|---|
+| New York | ~15 ms |
+| London | ~80 ms |
+| São Paulo | ~120 ms |
+| Mumbai | ~190 ms |
+| Sydney | ~230 ms |
+
+A web page needs dozens of files, and each new connection needs a few round trips before any data flows (the
+handshakes from "How a request travels"). For a user in Sydney, a page served from Virginia can take seconds, no
+matter how fast your server is.
+
+## A CDN copies your files close to users
+
+A **content delivery network (CDN)** is a set of **edge servers** in hundreds of cities. Instead of reaching your
+server (the **origin**) directly, users are sent to the nearest edge (DNS gives each user a nearby edge's address).
+
+The edge works like the cache from the last topic:
+
+- **Hit**: it has a fresh copy of the file. It answers straight away, a few milliseconds from the user.
+- **Miss**: it doesn't. It fetches the file from the origin once, answers, and keeps a copy for next time.
+
+## What it's good for
+
+CDNs shine for **static** files that are the same for everyone: images, video, CSS, JavaScript, fonts, downloads, and
+whole pages that don't change per user. Popular CDNs include **Cloudflare**, **Fastly**, **Akamai** and **Amazon
+CloudFront**.
+
+They also help in other ways:
+
+- **Less load on your origin**: it only serves misses.
+- **Survives origin trouble**: edges can keep serving the copies they have.
+- **Absorbs attacks**: a flood of traffic hits hundreds of edges instead of your one server.
+
+**Personal** responses (your cart, your feed, your account page) are different for each user and usually can't be
+reused, so they still go to the origin. The CDN can still help a little by keeping a fast, warm connection to it.
+
+## Controlling the copies
+
+Your origin tells the CDN (and browsers) how long a file may be reused with the `Cache-Control` header:
+
+```http
+Cache-Control: public, max-age=86400
+```
+
+That means "anyone may keep this for a day". When you ship a new version, two common approaches avoid stale files:
+
+- **Versioned file names**: `app.3f9a1c.js` instead of `app.js`. A new version gets a new name, so there is nothing stale
+  to serve, and old files can be cached for a year.
+- **Purging**: ask the CDN to throw away its copies of a path right now.
