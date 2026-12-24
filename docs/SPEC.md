@@ -1,7 +1,10 @@
 # SkillSprint — v1 Spec
 
 A visual, playful way for **working developers** to learn tech. Each topic is learned through
-up to three layers — **Knowledge**, **Concept**, **Skill** — and the app tracks how much each one grows.
+up to three parts — **Understand**, **Visualize**, **Practice** — and the app tracks how much each one grows.
+
+> Naming: learners see **parts** called Understand / Visualize / Practice (letters U / V / P). In code and in this
+> spec they are still **layers** `knowledge` / `concept` / `skill` (K / C / S), so stored progress never changes.
 
 Status: personal project; may later be embedded in our LMS.
 
@@ -10,13 +13,14 @@ Status: personal project; may later be embedded in our LMS.
 ## 1. Audience & platform
 
 - **Audience:** working developers filling gaps (e.g. a frontend dev learning system design).
-- **Platform:** responsive web app. Knowledge and Concept layers must work on a phone; Skill labs assume a laptop.
+- **Platform:** responsive web app. Understand and Visualize must work on a phone; Practice labs assume a laptop.
 
 ## 2. Categories
 
 System Design · DevOps · AI · Frontend · Backend · Git · Database.
 
-- **v1 ships System Design only.** All other categories are shown as "Coming soon".
+- **v1 ships System Design only.** Other categories are **hidden everywhere** (no "Coming soon" cards, no menu
+  entries). They stay in the code, switched off (`available: false`), so they can return later.
 
 ## 3. Learning model
 
@@ -24,9 +28,9 @@ System Design · DevOps · AI · Frontend · Backend · Git · Database.
 
 | Layer | What it is | Check |
 |---|---|---|
-| **Knowledge** (K) | A written explanation. | Short multiple-choice quiz. |
-| **Concept** (C) | A guided **animated story** (step / play through a scenario) with **adjustable settings** at the end (e.g. number of clients, processing time, server on/off). | "Predict what happens" questions about the scene. |
-| **Skill** (S) | Something the learner does themselves: a **local hands-on lab** (Docker, curl, nginx, Redis…) where something can actually run, otherwise a **design exercise** compared with a model answer. | Questions about **what they observed** in the lab — hard to answer without doing it. |
+| **Understand** (K) | A written explanation. | Short multiple-choice quiz. |
+| **Visualize** (C) | A guided **animated story** (step / play through a scenario) with **adjustable settings** at the end (e.g. number of clients, processing time, server on/off). | "Predict what happens" questions about the scene. |
+| **Practice** (S) | Something the learner does themselves: a **local hands-on lab** that actually runs. **Node only, no Docker**: small `node` scripts, built-in tools (curl, nslookup) and Node's built-in SQLite. Written for **Windows first**, with macOS/Linux lines. | Questions about **what they observed** in the lab — hard to answer without doing it. |
 
 Rules:
 
@@ -64,7 +68,7 @@ Rules:
 **Stage 4 — Reliability & async**
 16. Message queues — K C S (queue lab)
 17. Rate limiting — K C S
-18. Capstone: design a URL shortener — S (design exercise)
+18. Capstone: build a URL shortener — S (build lab: write it in Node, stress it, then improve it with a cache, an index and a rate limit)
 
 ## 5. Motivation & dashboard
 
@@ -94,18 +98,27 @@ Rules:
 |---|---|
 | First Step | first layer completed |
 | Stage Clear ×4 | every layer in a stage completed (one badge per stage) |
-| Hands Dirty | first Skill layer completed |
-| Visual Thinker | 10 Concept layers completed |
+| Hands Dirty | first Practice part completed |
+| Visual Thinker | 10 Visualize parts completed |
 | On Fire | 7-day streak |
 | Unstoppable | 30-day streak |
 | Perfectionist | 100% on 5 checks |
 | Architect | capstone completed |
 
+### Screens
+
+- **The dashboard is the start page** (`/`). There is no marketing home page; `/dashboard` redirects to `/`.
+- A first-time learner sees a **welcome card** on the dashboard (what SkillSprint is, the 3 parts, "Start: What is a
+  server?") until they complete their first part.
+- Menu: **Dashboard · Learn** (left sidebar on desktop, bottom tab bar on phones). Learn = the System Design roadmap.
+- Topic page: the parts as a numbered path (sidebar), content in the middle, a right panel with the explanation,
+  controls, check and "Mark complete". First visit starts a short walkthrough, replayable via "How this works".
+
 ## 6. Technical decisions
 
 - **Stack:** Next.js (App Router) + TypeScript + Tailwind CSS, **Motion** (Framer Motion) for animated SVG scenes,
-  **MDX** for written content. Static export, deployed on Vercel.
-  - Next.js 15.5 for now because the dev machine runs Node 18.18 (Next.js 16 needs Node ≥ 20.9). Upgrade with Node.
+  **MDX** (with `remark-gfm` for tables) for written content. Static export. **Not deployed yet**; hosting is undecided.
+  - Next.js 15.5. The machine now runs Node 26, so Next.js 16 is possible; the upgrade waits until all content is done.
 - **Visualizations are code:** each Concept layer is a React/SVG scene built from reusable pieces
   (client, server, packet, …) so new topics get cheaper over time.
 - **No backend in v1.** All progress lives in the browser (`localStorage`) behind a single storage interface,
@@ -115,9 +128,16 @@ Rules:
 - **LMS readiness:** every topic has its own URL and an embed version without site chrome
   (`/embed/<category>/<topic>`). Content stays in portable files (MDX + typed data). No SCORM/LTI yet.
 - **Look:** **light mode**, playful but clean — friendly illustrated pieces (servers as little characters,
-  requests as moving packets) and one accent colour per layer: Knowledge = blue `#2f6fea`, Concept = magenta `#c2389a`, Skill = amber `#c77700` (validated as a colour-blind-safe categorical palette).
+  requests as moving packets) and one accent colour per part: Understand = blue `#2f6fea`, Visualize = magenta `#c2389a`, Practice = amber `#c77700`; green `#1f9d63` means done (validated as a colour-blind-safe categorical palette).
 
 ## 7. Out of scope for v1
 
 Accounts / sign-in, backend & cross-device sync, payments, admin/CMS, SCORM/LTI, streak freezes,
 categories other than System Design.
+
+## 8. Build plan (agreed 2026-12-24)
+
+1. App changes first: dashboard as start page, Dashboard · Learn menu, other categories hidden, welcome card, table fix.
+2. Then content in roadmap order: Stage 2 (6–10), Stage 3 (11–15), Stage 4 (16–18). One commit per topic.
+3. After each stage: screenshots and a **review pause** before the next stage.
+4. Later: Next.js 16 upgrade (after content). Hosting / deploy: not planned yet. The owner pushes to git.
