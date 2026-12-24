@@ -1,0 +1,47 @@
+## Two ways to store the same data
+
+Snip has users, photos and comments. There are two big families of databases you could put them in.
+
+**Relational (SQL) databases** such as PostgreSQL and MySQL store data in **tables** with a fixed set of columns (the
+**schema**). Each fact lives in exactly one place, and rows point to each other by ID. To show a photo with its
+comments, you **join** the tables together in one query.
+
+**NoSQL databases** is a catch-all name for everything else. The common kinds:
+
+| Kind | Stores | Example | Good at |
+|---|---|---|---|
+| **Key-value** | a value for each key | Redis, DynamoDB | very fast lookups by one key: sessions, carts, caches |
+| **Document** | JSON-like documents, nested | MongoDB, Firestore | reading one whole "thing" at once, flexible fields |
+| **Wide-column** | rows with many, varying columns | Cassandra, Bigtable | huge write volumes spread over many machines |
+| **Graph** | nodes and the links between them | Neo4j | questions like "friends of friends who liked this" |
+
+## The real difference: how you read and change data
+
+A document database might store each photo as one document **with its comments inside**, and a copy of each
+commenter's name too. Opening a photo page is then **one read**. But that name is now copied into many documents: if Mo
+renames, every one of those copies must be updated. And "show every comment Mo ever wrote" means looking through every
+photo.
+
+The relational version stores each name once. Renaming is **one write**, and almost any new question can be answered
+with a new query. The price is a join on every photo page, and a fixed schema you change with a migration.
+
+So the question isn't "which is better" but **"what will my app read and write most often?"**
+
+- Data with many relationships, changing questions, and a need for correctness (money, orders, users)? **Relational.**
+- One kind of lookup at enormous scale, or data that's naturally one self-contained blob? **NoSQL** can fit better.
+
+## What about scale?
+
+NoSQL databases were built to spread across many machines from day one, and that's a real strength. But a single
+modern Postgres server handles far more than most apps ever need, and relational databases can be replicated and
+sharded too (later topics in this stage).
+
+> A good default for a new app is a relational database. Add a specialised store (a cache, a search engine, a document
+> store) when a specific access pattern needs it. Most large systems use several.
+
+## ACID and BASE
+
+Relational databases give **ACID** transactions: a group of changes happens completely or not at all, and other users
+never see it half-done (see [Transactions & isolation](/learn/system-design/transactions)). Many NoSQL stores relax this
+for speed and availability, an approach sometimes called **BASE** (*basically available, soft state, eventually
+consistent*). Many modern NoSQL databases offer transactions too, so check what yours guarantees.
