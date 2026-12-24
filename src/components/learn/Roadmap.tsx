@@ -15,12 +15,17 @@ export function Roadmap({ category }: { category: string }) {
   const pct = hydrated ? progressPct(allLayers([cat]), progress) : 0;
   const recommended = recommendedTopic(cat, progress, (t) => isTopicBuilt(cat.slug, t));
 
+  const stageDone = (n: number) => {
+    const ls = allLayers([cat]).filter((l) => l.stage === n);
+    return { done: ls.filter((l) => hydrated && progress.layers[l.key]?.completedAt).length, total: ls.length };
+  };
+  const rec = hydrated ? recommended : undefined;
+
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-4xl">{cat.emoji}</p>
-          <h1 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">{cat.title} roadmap</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{cat.title} roadmap</h1>
           <p className="mt-1 text-lg text-ink-soft">{cat.tagline}</p>
         </div>
         <div className="w-full sm:w-64">
@@ -28,11 +33,27 @@ export function Roadmap({ category }: { category: string }) {
             <span>Progress</span>
             <span>{pct}%</span>
           </div>
-          <div className="mt-1 h-3 overflow-hidden rounded-full bg-line">
+          <div className="mt-1 h-3 overflow-hidden rounded-full bg-[#efeae1]">
             <div className="h-full rounded-full bg-good transition-all" style={{ width: `${pct}%` }} />
           </div>
         </div>
       </div>
+
+      {rec && (
+        <Link
+          href={`/learn/${cat.slug}/${rec.slug}`}
+          className="mt-6 flex flex-wrap items-center gap-4 rounded-3xl bg-ink p-5 text-white transition-transform hover:-translate-y-0.5 sm:p-6"
+        >
+          <div className="min-w-[220px] flex-1">
+            <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-[#ffb27a]">Recommended next</p>
+            <p className="mt-1 text-xl font-extrabold">
+              {cat.topics.indexOf(rec) + 1}. {rec.title}
+            </p>
+            <p className="mt-0.5 text-sm text-[#cfd3dc]">{rec.summary}</p>
+          </div>
+          <span className="flex h-11 items-center rounded-full bg-[#ff9f43] px-5 font-extrabold text-ink">Go →</span>
+        </Link>
+      )}
 
       <div className="mt-6 flex flex-wrap gap-3 text-sm text-ink-soft">
         {LAYER_ORDER.map((l) => (
@@ -47,76 +68,108 @@ export function Roadmap({ category }: { category: string }) {
       </div>
 
       <div className="mt-8 space-y-10">
-        {cat.stages.map((stage) => (
-          <section key={stage.number}>
-            <h2 className="text-sm font-bold uppercase tracking-wider text-ink-soft">
-              Stage {stage.number} · {stage.title}
-            </h2>
-            <ol className="mt-3 space-y-3">
-              {cat.topics
-                .filter((t) => t.stage === stage.number)
-                .map((t) => {
-                  const n = cat.topics.indexOf(t) + 1;
-                  const built = isTopicBuilt(cat.slug, t.slug);
-                  const isRec = hydrated && recommended?.slug === t.slug;
-                  const doneCount = t.layers.filter((l) => hydrated && progress.layers[layerKey(cat.slug, t.slug, l)]?.completedAt).length;
-                  const allDone = doneCount === t.layers.length;
-                  const body = (
-                    <div className="flex items-center gap-4">
+        {cat.stages.map((stage) => {
+          const topics = cat.topics.filter((t) => t.stage === stage.number);
+          const anyBuilt = topics.some((t) => isTopicBuilt(cat.slug, t.slug));
+          const sd = stageDone(stage.number);
+          const clear = sd.total > 0 && sd.done === sd.total;
+          return (
+            <section key={stage.number}>
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-sm font-extrabold uppercase tracking-wider text-ink-soft">
+                  Stage {stage.number} · {stage.title}
+                </h2>
+                {anyBuilt && (
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${clear ? "bg-good text-white" : "bg-[#efeae1] text-ink-soft"}`}
+                    title={`Stage Clear badge: ${sd.done} of ${sd.total} layers`}
+                  >
+                    {clear ? "🏁 Stage clear" : `🏁 ${sd.done}/${sd.total} layers`}
+                  </span>
+                )}
+              </div>
+
+              {!anyBuilt ? (
+                <div className="mt-3 rounded-3xl border border-dashed border-line bg-card/60 p-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-ink-soft">Being built</p>
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    {topics.map((t) => (
+                      <li key={t.slug} className="rounded-full bg-[#efeae1] px-3 py-1 text-sm text-ink-soft">
+                        {cat.topics.indexOf(t) + 1}. {t.title}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <ol className="relative mt-3 space-y-3 before:absolute before:bottom-6 before:left-[21px] before:top-6 before:w-[3px] before:rounded-full before:bg-line">
+                  {topics.map((t) => {
+                    const n = cat.topics.indexOf(t) + 1;
+                    const built = isTopicBuilt(cat.slug, t.slug);
+                    const isRec = rec?.slug === t.slug;
+                    const doneCount = t.layers.filter((l) => hydrated && progress.layers[layerKey(cat.slug, t.slug, l)]?.completedAt).length;
+                    const allDone = doneCount === t.layers.length;
+                    const node = (
                       <span
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-extrabold ${
-                          allDone ? "bg-good text-white" : built ? "bg-ink text-white" : "bg-line text-ink-soft"
+                        className={`relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-[3px] text-base font-extrabold ${
+                          allDone
+                            ? "border-good bg-good text-white"
+                            : isRec
+                              ? "border-concept bg-concept text-white ring-4 ring-concept/20"
+                              : built
+                                ? "border-ink bg-card text-ink"
+                                : "border-line bg-paper text-ink-soft"
                         }`}
+                        aria-hidden
                       >
                         {allDone ? "✓" : n}
                       </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-bold">{t.title}</h3>
-                          {isRec && (
-                            <span className="rounded-full bg-concept px-2.5 py-0.5 text-xs font-bold text-white">Recommended next</span>
-                          )}
-                          {!built && (
-                            <span className="rounded-full bg-line px-2.5 py-0.5 text-xs font-semibold text-ink-soft">Being built</span>
-                          )}
+                    );
+                    const body = (
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+                        <div className="min-w-[180px] flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-bold">{t.title}</h3>
+                            {isRec && <span className="rounded-full bg-concept px-2.5 py-0.5 text-xs font-bold text-white">Recommended next</span>}
+                            {!built && <span className="rounded-full bg-[#efeae1] px-2.5 py-0.5 text-xs font-semibold text-ink-soft">Being built</span>}
+                          </div>
+                          <p className="text-sm text-ink-soft">{t.summary}</p>
                         </div>
-                        <p className="text-sm text-ink-soft">{t.summary}</p>
+                        <div className="flex gap-1">
+                          {LAYER_ORDER.filter((l) => t.layers.includes(l)).map((l) => {
+                            const done = hydrated && !!progress.layers[layerKey(cat.slug, t.slug, l)]?.completedAt;
+                            const s = layerStyles[l];
+                            return (
+                              <span
+                                key={l}
+                                title={`${LAYER_META[l].label}${done ? " (complete)" : ""}`}
+                                className={`flex h-7 w-7 items-center justify-center rounded-lg border-2 text-xs font-bold ${s.border} ${done ? `${s.bg} text-white` : s.text}`}
+                              >
+                                {LAYER_META[l].short}
+                              </span>
+                            );
+                          })}
+                        </div>
                       </div>
-                      <div className="flex gap-1">
-                        {LAYER_ORDER.filter((l) => t.layers.includes(l)).map((l) => {
-                          const done = hydrated && !!progress.layers[layerKey(cat.slug, t.slug, l)]?.completedAt;
-                          const s = layerStyles[l];
-                          return (
-                            <span
-                              key={l}
-                              title={`${LAYER_META[l].label}${done ? " (complete)" : ""}`}
-                              className={`flex h-7 w-7 items-center justify-center rounded-lg border-2 text-xs font-bold ${s.border} ${
-                                done ? `${s.bg} text-white` : s.text
-                              }`}
-                            >
-                              {LAYER_META[l].short}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  );
-                  const cls = `block rounded-3xl border-2 p-4 ${isRec ? "border-concept bg-concept-soft/50" : "border-line bg-card"}`;
-                  return (
-                    <li key={t.slug}>
-                      {built ? (
-                        <Link href={`/learn/${cat.slug}/${t.slug}`} className={`${cls} transition-transform hover:-translate-y-0.5 hover:border-ink`}>
-                          {body}
-                        </Link>
-                      ) : (
-                        <div className={`${cls} opacity-60`}>{body}</div>
-                      )}
-                    </li>
-                  );
-                })}
-            </ol>
-          </section>
-        ))}
+                    );
+                    const cls = `flex min-w-0 flex-1 rounded-3xl border-2 p-4 ${isRec ? "border-concept bg-concept-soft/50" : "border-line bg-card"}`;
+                    return (
+                      <li key={t.slug} className="flex items-center gap-3">
+                        {node}
+                        {built ? (
+                          <Link href={`/learn/${cat.slug}/${t.slug}`} className={`${cls} transition-transform hover:-translate-y-0.5 hover:border-ink`}>
+                            {body}
+                          </Link>
+                        ) : (
+                          <div className={`${cls} opacity-60`}>{body}</div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </section>
+          );
+        })}
       </div>
     </div>
   );

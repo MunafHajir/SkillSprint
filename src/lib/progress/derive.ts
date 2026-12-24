@@ -193,3 +193,30 @@ export function recommendedTopic(category: Category, p: ProgressData, isBuilt: (
     (t) => isBuilt(t.slug) && t.layers.some((l) => !p.layers[layerKey(category.slug, t.slug, l)]?.completedAt),
   );
 }
+
+/** The first unfinished layer of the recommended topic: what "Continue" should open. */
+export function nextStep(category: Category, p: ProgressData, isBuilt: (topic: string) => boolean) {
+  const topic = recommendedTopic(category, p, isBuilt);
+  if (!topic) return undefined;
+  const layer = LAYER_ORDER.find((l) => topic.layers.includes(l) && !p.layers[layerKey(category.slug, topic.slug, l)]?.completedAt)!;
+  const started = topic.layers.some((l) => p.layers[layerKey(category.slug, topic.slug, l)]?.completedAt);
+  return { topic, layer, started };
+}
+
+// ---------- Recent wins ----------
+
+export type Win = { at: string; kind: "complete" | "check"; topicTitle: string; type: LayerType; xp?: number; score?: number };
+
+/** Latest completions and passed checks (score >= minScore), newest first. */
+export function recentWins(categories: Category[], p: ProgressData, limit = 5, minScore = 67): Win[] {
+  const titles = new Map(categories.flatMap((c) => c.topics.map((t) => [`${c.slug}/${t.slug}`, t.title] as const)));
+  const wins: Win[] = [];
+  for (const [key, rec] of Object.entries(p.layers)) {
+    const [cat, topic, type] = key.split("/") as [string, string, LayerType];
+    const topicTitle = titles.get(`${cat}/${topic}`);
+    if (!topicTitle) continue;
+    if (rec.completedAt) wins.push({ at: rec.completedAt, kind: "complete", topicTitle, type, xp: layerXp(type, rec) });
+    for (const a of rec.attempts) if (a.score >= minScore) wins.push({ at: a.at, kind: "check", topicTitle, type, score: a.score });
+  }
+  return wins.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
+}

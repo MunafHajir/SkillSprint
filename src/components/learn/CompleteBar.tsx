@@ -1,84 +1,170 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import Link from "next/link";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useMemo, useState } from "react";
+import { categories } from "@/content/categories";
 import { LAYER_META, type LayerType } from "@/content/types";
-import { layerXp } from "@/lib/progress/derive";
+import { badges, layerXp } from "@/lib/progress/derive";
 import { progressActions, useProgress } from "@/lib/progress/store";
 import { layerStyles } from "./layerStyles";
+
+const CONFETTI = ["#2f6fea", "#c2389a", "#c77700", "#1f9d63", "#ff9f43"];
+
+/** Counts up from 0 to `to` (instantly when reduced motion is on). */
+function useCountUp(to: number, run: boolean, reduced: boolean) {
+  const [n, setN] = useState(run && !reduced ? 0 : to);
+  useEffect(() => {
+    if (!run || reduced) {
+      setN(to);
+      return;
+    }
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / 700);
+      setN(Math.round(to * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to, run, reduced]);
+  return n;
+}
+
+function Confetti() {
+  const bits = useMemo(
+    () =>
+      Array.from({ length: 18 }, (_, i) => {
+        const a = (i / 18) * Math.PI * 2 + (i % 3) * 0.2;
+        const r = 70 + (i % 4) * 22;
+        return { x: Math.cos(a) * r, y: Math.sin(a) * r * 0.7 - 30, c: CONFETTI[i % CONFETTI.length], rot: (i * 47) % 360, round: i % 2 === 0 };
+      }),
+    [],
+  );
+  return (
+    <div className="pointer-events-none absolute left-1/2 top-1/2" aria-hidden>
+      {bits.map((b, i) => (
+        <motion.span
+          key={i}
+          className={`absolute block h-2 w-2 ${b.round ? "rounded-full" : "rounded-[2px]"}`}
+          style={{ background: b.c }}
+          initial={{ x: 0, y: 0, opacity: 1, rotate: 0, scale: 0.6 }}
+          animate={{ x: b.x, y: b.y + 40, opacity: 0, rotate: b.rot, scale: 1 }}
+          transition={{ duration: 1.1, ease: "easeOut" }}
+        />
+      ))}
+    </div>
+  );
+}
 
 export function CompleteBar({
   layerKey,
   type,
+  doneCount,
+  total,
   onNext,
   nextLabel,
+  nextTopic,
 }: {
   layerKey: string;
   type: LayerType;
+  /** layers of this topic done, including this one once complete */
+  doneCount: number;
+  total: number;
   onNext?: () => void;
   nextLabel?: string;
+  nextTopic?: { href: string; title: string };
 }) {
   const progress = useProgress();
+  const reduced = !!useReducedMotion();
   const rec = progress.layers[layerKey];
   const done = !!rec?.completedAt;
   const st = layerStyles[type];
-  const [burst, setBurst] = useState<number | null>(null);
+  const xp = layerXp(type, rec);
+  // badges earned before the click, so we can show what this click unlocked
+  const [before, setBefore] = useState<Set<string> | null>(null);
+  const shown = useCountUp(xp, before !== null, reduced);
+
+  const unlocked = useMemo(() => {
+    if (!before || !done) return [];
+    return badges(categories, progress).filter((b) => b.earned && !before.has(b.id));
+  }, [before, done, progress]);
 
   const complete = () => {
+    setBefore(new Set(badges(categories, progress).filter((b) => b.earned).map((b) => b.id)));
     progressActions.complete(layerKey);
-    const xp = layerXp(type, { attempts: rec?.attempts ?? [], completedAt: "now" });
-    setBurst(xp);
-    setTimeout(() => setBurst(null), 1600);
   };
 
+  if (!done) {
+    return (
+      <button
+        onClick={complete}
+        className={`flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-bold text-white shadow-sm transition-transform hover:-translate-y-0.5 ${st.bg}`}
+      >
+        Mark complete · +{LAYER_META[type].baseXp} XP
+      </button>
+    );
+  }
+
+  const celebrating = before !== null;
+  const topicDone = doneCount >= total;
+
   return (
-    <div className={`relative flex flex-wrap items-center gap-3 rounded-3xl border-2 p-5 ${done ? "border-good bg-good/5" : `${st.border} ${st.soft}`}`}>
-      <div className="mr-auto">
-        {done ? (
-          <>
-            <p className="font-bold text-good">✓ {LAYER_META[type].label} layer complete</p>
-            <p className="text-sm text-ink-soft">
-              Earned {layerXp(type, rec)} XP. A better check score raises it (up to +50%).
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="font-bold">Done with this layer?</p>
-            <p className="text-sm text-ink-soft">
-              Mark it complete for {LAYER_META[type].baseXp} XP, plus a bonus of up to 50% from your check score.
-            </p>
-          </>
-        )}
-      </div>
-      {done ? (
-        <>
-          <button onClick={() => progressActions.uncomplete(layerKey)} className="text-sm text-ink-soft underline">
-            Undo
-          </button>
-          {onNext && (
-            <button onClick={onNext} className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white">
-              {nextLabel ?? "Next"} →
-            </button>
-          )}
-        </>
-      ) : (
-        <button onClick={complete} className={`rounded-full px-5 py-2.5 text-sm font-semibold text-white ${st.bg}`}>
-          Mark complete
-        </button>
-      )}
+    <motion.div
+      initial={celebrating && !reduced ? { scale: 0.94, opacity: 0.6 } : false}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ type: "spring", stiffness: 380, damping: 22 }}
+      className="relative rounded-2xl border-2 border-good bg-good/10 p-4"
+    >
+      {celebrating && !reduced && <Confetti />}
+      <p className="text-base font-extrabold text-[#17784b]" aria-live="polite">
+        {topicDone ? "Topic complete!" : `${LAYER_META[type].label} complete!`}{" "}
+        <span className="tabular-nums">+{shown} XP</span>
+      </p>
+      <p className="mt-0.5 text-sm text-ink">
+        {doneCount} of {total} layers in this topic done
+        {celebrating && " · streak kept"}
+      </p>
+      {!celebrating && <p className="mt-0.5 text-xs text-ink-soft">A better check score raises the XP (up to +50%).</p>}
 
       <AnimatePresence>
-        {burst !== null && (
-          <motion.div
-            initial={{ opacity: 0, y: 0, scale: 0.8 }}
-            animate={{ opacity: 1, y: -36, scale: 1 }}
-            exit={{ opacity: 0, y: -56 }}
-            className="pointer-events-none absolute right-6 top-0 rounded-full bg-good px-3 py-1 text-sm font-bold text-white shadow"
+        {unlocked.map((b) => (
+          <motion.p
+            key={b.id}
+            initial={reduced ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5 }}
+            className="mt-3 flex items-center gap-2 rounded-xl bg-card px-3 py-2 text-sm font-bold shadow-sm"
           >
-            +{burst} XP
-          </motion.div>
-        )}
+            <span className="text-xl" aria-hidden>
+              {b.icon}
+            </span>
+            Badge unlocked: {b.title}
+          </motion.p>
+        ))}
       </AnimatePresence>
-    </div>
+
+      <div className="mt-3 flex items-center gap-3">
+        {onNext ? (
+          <button onClick={onNext} className="h-11 flex-1 rounded-full bg-good px-4 text-sm font-bold text-white">
+            {nextLabel ?? "Next"} →
+          </button>
+        ) : nextTopic ? (
+          <Link href={nextTopic.href} className="flex h-11 flex-1 items-center justify-center rounded-full bg-good px-4 text-sm font-bold text-white">
+            Next topic: {nextTopic.title} →
+          </Link>
+        ) : null}
+        <button
+          onClick={() => {
+            setBefore(null);
+            progressActions.uncomplete(layerKey);
+          }}
+          className="text-sm text-ink-soft underline"
+        >
+          Undo
+        </button>
+      </div>
+    </motion.div>
   );
 }

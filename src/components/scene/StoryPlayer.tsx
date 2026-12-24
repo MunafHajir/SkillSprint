@@ -1,16 +1,22 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { InSlot, usePanelSlot } from "@/components/shell/slots";
+import { CloseIcon, ExpandIcon } from "@/components/shell/icons";
 
 export type StoryStep = {
   title: string;
   caption: ReactNode;
 };
 
+const label = "text-[11px] font-extrabold uppercase tracking-[0.08em] text-concept";
+
 /**
- * Generic guided story: numbered steps with Back/Next, a caption per step,
- * a stage (the scene) and an optional settings panel. Reused by every Concept layer.
+ * Generic guided story used by every Concept layer: the scene (stage) plus
+ * numbered steps with Back/Next, a caption per step, settings and metrics.
+ * Inside a topic page the steps, settings and metrics go to the right-hand
+ * panel so the scene can use the full stage; elsewhere they render below it.
  */
 export function StoryPlayer({
   steps,
@@ -27,79 +33,142 @@ export function StoryPlayer({
   settings?: ReactNode;
   metrics?: ReactNode;
 }) {
+  const panel = usePanelSlot();
   const s = steps[step];
   const last = step === steps.length - 1;
-  return (
-    <div className="overflow-hidden rounded-3xl border border-line bg-card shadow-sm">
-      {/* step dots */}
-      <div className="flex items-center gap-2 border-b border-line px-5 py-3">
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useState(false);
+
+  useEffect(() => {
+    const onChange = () => setFull(document.fullscreenElement === stageRef.current);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void stageRef.current?.requestFullscreen?.();
+  };
+
+  const stageBox = (
+    <div>
+      <div ref={stageRef} className="stage-box relative overflow-hidden rounded-3xl border border-line bg-[#fdfbf7] shadow-sm">
+        {stage}
+        {full && (
+          <button
+            type="button"
+            onClick={toggleFull}
+            aria-label="Exit full screen"
+            className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-card text-ink shadow-sm"
+          >
+            <CloseIcon />
+          </button>
+        )}
+      </div>
+      <div className="mt-2 flex justify-end">
+        <button
+          type="button"
+          onClick={toggleFull}
+          className="flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-ink-soft hover:bg-card hover:text-ink"
+        >
+          <ExpandIcon width={16} height={16} />
+          Full screen
+        </button>
+      </div>
+    </div>
+  );
+
+  const story = (
+    <section aria-label="Story" className="flex flex-col gap-3">
+      <div className="flex items-center gap-1.5">
         {steps.map((st, i) => (
           <button
             key={st.title}
             onClick={() => onStep(i)}
             aria-label={`Step ${i + 1}: ${st.title}`}
             aria-current={i === step ? "step" : undefined}
-            className={`h-2.5 rounded-full transition-all ${
-              i === step ? "w-8 bg-concept" : i < step ? "w-2.5 bg-concept/50" : "w-2.5 bg-line"
-            }`}
-          />
+            className="flex h-6 items-center"
+          >
+            <span
+              className={`block h-2 rounded-full transition-all ${
+                i === step ? "w-6 bg-concept" : i < step ? "w-2 bg-concept/45" : "w-2 bg-line"
+              }`}
+            />
+          </button>
         ))}
-        <span className="ml-auto text-xs font-medium text-ink-soft">
+        <span className="ml-auto text-xs font-semibold text-ink-soft">
           Step {step + 1} of {steps.length}
         </span>
       </div>
-
-      <div className="relative bg-[#fdfbf7]">{stage}</div>
-
-      <div className="grid gap-4 border-t border-line p-5 md:grid-cols-[1fr_auto]">
-        <div className="min-h-[96px]">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={step}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.2 }}
-            >
-              <h3 className="text-lg font-bold">{s.title}</h3>
-              <div className="mt-1 leading-relaxed text-ink-soft">{s.caption}</div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-        <div className="flex items-start gap-2 md:justify-end">
-          <button
-            onClick={() => onStep(step - 1)}
-            disabled={step === 0}
-            className="rounded-full border border-line px-4 py-2 text-sm font-semibold disabled:opacity-40"
+      <div className="min-h-[120px]" aria-live="polite">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={step}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18 }}
           >
-            ← Back
-          </button>
-          <button
-            onClick={() => onStep(step + 1)}
-            disabled={last}
-            className="rounded-full bg-concept px-5 py-2 text-sm font-semibold text-white disabled:opacity-40"
-          >
-            Next →
-          </button>
-        </div>
+            <h2 className="text-lg font-extrabold leading-snug">{s.title}</h2>
+            <div className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">{s.caption}</div>
+          </motion.div>
+        </AnimatePresence>
       </div>
+      <div className="flex gap-2">
+        <button
+          onClick={() => onStep(step - 1)}
+          disabled={step === 0}
+          className="h-11 flex-1 rounded-full border border-line bg-card text-sm font-semibold disabled:opacity-40"
+        >
+          ← Back
+        </button>
+        <button
+          onClick={() => onStep(step + 1)}
+          disabled={last}
+          className="h-11 flex-[2] rounded-full bg-concept text-sm font-bold text-white disabled:opacity-40"
+        >
+          {last ? "Your turn: play with it" : "Next →"}
+        </button>
+      </div>
+    </section>
+  );
 
-      {(settings || metrics) && (
-        <div className="grid gap-5 border-t border-line bg-concept-soft/40 p-5 md:grid-cols-2">
-          {settings && (
-            <div>
-              <p className="mb-3 text-xs font-bold uppercase tracking-wider text-concept">Try it: settings</p>
-              <div className="space-y-4">{settings}</div>
-            </div>
-          )}
-          {metrics && (
-            <div>
-              <p className="mb-3 text-xs font-bold uppercase tracking-wider text-concept">What&apos;s happening</p>
-              {metrics}
-            </div>
-          )}
-        </div>
+  const controls = (
+    <>
+      {settings && (
+        <section aria-label="Settings" className="border-t border-line pt-5">
+          <p className={`${label} mb-3`}>Try it</p>
+          <div className="space-y-4">{settings}</div>
+        </section>
       )}
+      {metrics && (
+        <section aria-label="What's happening" className="border-t border-line pt-5">
+          <p className={`${label} mb-3`}>What&apos;s happening</p>
+          {metrics}
+        </section>
+      )}
+    </>
+  );
+
+  if (panel) {
+    return (
+      <>
+        {stageBox}
+        <InSlot node={panel}>
+          {story}
+          {controls}
+        </InSlot>
+      </>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {stageBox}
+      <div className="space-y-5 rounded-3xl border border-line bg-card p-5">
+        {story}
+        {controls}
+      </div>
     </div>
   );
 }

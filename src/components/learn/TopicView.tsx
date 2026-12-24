@@ -1,23 +1,32 @@
 "use client";
 
 import Link from "next/link";
+import { MotionConfig } from "motion/react";
 import { useState } from "react";
 import { getCategory } from "@/content/categories";
-import { topicContent } from "@/content/registry";
+import { isTopicBuilt, topicContent } from "@/content/registry";
 import { LAYER_META, LAYER_ORDER, type LayerType } from "@/content/types";
 import { bestScore } from "@/lib/progress/derive";
 import { layerKey, useHydrated, useProgress } from "@/lib/progress/store";
+import { InSlot, PanelSlot, useSidebarSlot } from "@/components/shell/slots";
 import { Check } from "./Check";
 import { CompleteBar } from "./CompleteBar";
 import { layerStyles } from "./layerStyles";
 import { SkillLab } from "./SkillLab";
+import { LayerRow, LayerSteps, StageList, type LayerState } from "./TopicNav";
 
-const LAYER_BLURB: Record<LayerType, string> = {
-  knowledge: "Read the explanation.",
-  concept: "Watch it happen and play with it.",
-  skill: "Do it yourself on your machine.",
+const PANEL_INTRO: Record<LayerType, { title: string; body: string }> = {
+  knowledge: { title: "Read first", body: "Read the explanation, then take the quick check to test what stuck." },
+  concept: { title: "Watch it happen", body: "" },
+  skill: { title: "Your lab", body: "" },
 };
 
+/**
+ * One topic, laid out as: stage (scene / article / lab) on the left and a
+ * panel on the right with the explanation, controls, check and completion.
+ * Below xl the panel stacks under the stage. The K/C/S steps live in the
+ * app sidebar when there is one, otherwise in a row under the title.
+ */
 export function TopicView({ category, topic, embed = false }: { category: string; topic: string; embed?: boolean }) {
   const cat = getCategory(category)!;
   const meta = cat.topics.find((t) => t.slug === topic)!;
@@ -25,95 +34,123 @@ export function TopicView({ category, topic, embed = false }: { category: string
   const layers = LAYER_ORDER.filter((l) => meta.layers.includes(l) && content?.[l]);
   const progress = useProgress();
   const hydrated = useHydrated();
+  const sidebar = useSidebarSlot();
   const [picked, setPicked] = useState<LayerType | null>(null);
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
 
-  // default tab: first layer not completed yet
+  // default: first layer not completed yet
   const firstOpen = layers.find((l) => !progress.layers[layerKey(category, topic, l)]?.completedAt) ?? layers[0];
   const active = picked ?? (hydrated ? firstOpen : layers[0]);
   const layer = content[active]!;
   const key = layerKey(category, topic, active);
-  const idx = layers.indexOf(active);
-  const next = layers[idx + 1];
+  const st = layerStyles[active];
 
+  const states: LayerState[] = layers.map((l) => {
+    const rec = progress.layers[layerKey(category, topic, l)];
+    return { type: l, done: hydrated && !!rec?.completedAt, best: hydrated ? bestScore(rec) : undefined };
+  });
+  const doneCount = states.filter((s) => s.done).length;
+  // after this layer: the next unfinished layer, else the next topic
+  const notDone = (l: LayerType) => !states.find((s) => s.type === l)!.done;
+  const after = layers.slice(layers.indexOf(active) + 1);
+  const before = layers.slice(0, layers.indexOf(active));
+  // the next unfinished layer (wrapping round to earlier ones); none left means: next topic
+  const nextLayer = after.find(notDone) ?? before.find(notDone);
   const topicIndex = cat.topics.indexOf(meta);
+  const nextTopic = cat.topics.slice(topicIndex + 1).find((t) => isTopicBuilt(category, t.slug));
+
   const go = (l: LayerType) => {
     setPicked(l);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const intro = PANEL_INTRO[active];
+
   return (
-    <div className={embed ? "p-4" : ""}>
-      {!embed && (
-        <nav className="mb-4 text-sm text-ink-soft">
-          <Link href={`/learn/${category}`} className="hover:underline">
-            {cat.emoji} {cat.title}
-          </Link>{" "}
-          / Stage {meta.stage}
-        </nav>
-      )}
-      <p className="text-sm font-semibold text-ink-soft">Topic {topicIndex + 1}</p>
-      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{meta.title}</h1>
-      <p className="mt-2 text-lg text-ink-soft">{meta.summary}</p>
-
-      {/* layer tabs */}
-      <div className="mt-6 grid gap-2 sm:grid-cols-3" role="tablist">
-        {layers.map((l) => {
-          const rec = progress.layers[layerKey(category, topic, l)];
-          const done = hydrated && !!rec?.completedAt;
-          const best = hydrated ? bestScore(rec) : undefined;
-          const s = layerStyles[l];
-          const on = l === active;
-          return (
-            <button
-              key={l}
-              role="tab"
-              aria-selected={on}
-              onClick={() => go(l)}
-              className={`rounded-2xl border-2 p-3 text-left transition-colors ${on ? `${s.border} ${s.soft}` : "border-line bg-card hover:border-ink-soft/40"}`}
-            >
-              <div className="flex items-center justify-between">
-                <span className={`font-bold ${s.text}`}>
-                  {s.icon} {LAYER_META[l].label}
-                </span>
-                {done ? (
-                  <span className="rounded-full bg-good px-2 py-0.5 text-xs font-bold text-white">✓ done</span>
-                ) : (
-                  <span className="text-xs text-ink-soft">{LAYER_META[l].baseXp} XP</span>
+    <MotionConfig reducedMotion="user">
+    <PanelSlot.Provider value={panel}>
+      <div className="xl:grid xl:min-h-screen xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start">
+        {/* stage */}
+        <div className="min-w-0 px-4 pb-6 pt-5 sm:px-6 xl:px-8 xl:pt-7">
+          <div className="mx-auto max-w-[1100px]">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="min-w-0">
+                {!embed && (
+                  <nav className="text-sm text-ink-soft" aria-label="Breadcrumb">
+                    <Link href={`/learn/${category}`} className="hover:underline">
+                      {cat.title}
+                    </Link>{" "}
+                    / Stage {meta.stage} / Topic {topicIndex + 1}
+                  </nav>
                 )}
+                <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight sm:text-3xl">{meta.title}</h1>
+                <p className="mt-1 text-ink-soft">{meta.summary}</p>
               </div>
-              <p className="mt-1 text-xs text-ink-soft">
-                {LAYER_BLURB[l]}
-                {best !== undefined && ` · check ${best}%`}
-              </p>
-            </button>
-          );
-        })}
-      </div>
+              <span className={`hidden shrink-0 rounded-full border border-line bg-card px-3 py-1.5 text-sm font-bold sm:inline-block ${st.text}`}>
+                {LAYER_META[active].label} · +{LAYER_META[active].baseXp} XP
+              </span>
+            </div>
 
-      <div className="mt-6 space-y-6" key={active}>
-        {layer.type === "knowledge" && (
-          <article className="prose-ss rounded-3xl border border-line bg-card p-6 sm:p-8">
-            <layer.Content />
-          </article>
-        )}
-        {layer.type === "concept" && <layer.Scene />}
-        {layer.type === "skill" && <SkillLab layer={layer} />}
+            {layers.length > 1 && (
+              <div className={`mt-4 ${embed ? "" : "lg:hidden"}`}>
+                <LayerRow layers={states} active={active} onPick={go} />
+              </div>
+            )}
 
-        <Check layerKey={key} type={active} questions={layer.check} />
-        <CompleteBar
-          layerKey={key}
-          type={active}
-          onNext={next ? () => go(next) : undefined}
-          nextLabel={next ? `Next: ${LAYER_META[next].label}` : undefined}
-        />
-        {!next && !embed && (
-          <div className="text-center">
-            <Link href={`/learn/${category}`} className="font-semibold text-ink underline">
-              Back to the roadmap
-            </Link>
+            <div className="mt-5" key={active}>
+              {layer.type === "knowledge" && (
+                <article className="prose-ss max-w-[760px] rounded-3xl border border-line bg-card p-6 sm:p-8">
+                  <layer.Content />
+                </article>
+              )}
+              {layer.type === "concept" && <layer.Scene />}
+              {layer.type === "skill" && <SkillLab layer={layer} />}
+            </div>
           </div>
-        )}
+        </div>
+
+        {/* right panel */}
+        <aside
+          aria-label="Explanation and controls"
+          className="border-t border-line bg-card xl:sticky xl:top-0 xl:h-screen xl:overflow-y-auto xl:border-l xl:border-t-0"
+        >
+          <div className="mx-auto flex max-w-2xl flex-col gap-5 p-5 xl:min-h-full xl:max-w-none">
+            {intro.body && (
+              <section>
+                <p className={`text-[11px] font-extrabold uppercase tracking-[0.08em] ${st.text}`}>{intro.title}</p>
+                <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">{intro.body}</p>
+              </section>
+            )}
+            {/* StoryPlayer / SkillLab put their explanation and controls here */}
+            <div ref={setPanel} className="flex flex-col gap-5 empty:hidden" key={`slot-${active}`} />
+            <div className="border-t border-line pt-5">
+              <Check key={`check-${key}`} layerKey={key} type={active} questions={layer.check} />
+            </div>
+            <div className="flex flex-col gap-3 bg-card xl:sticky xl:bottom-0 xl:-mx-5 xl:-mb-5 xl:mt-auto xl:px-5 xl:pb-5 xl:pt-2">
+              <CompleteBar
+                layerKey={key}
+                type={active}
+                doneCount={doneCount}
+                total={layers.length}
+                onNext={nextLayer ? () => go(nextLayer) : undefined}
+                nextLabel={nextLayer ? `Next: ${LAYER_META[nextLayer].label}` : undefined}
+                nextTopic={!nextLayer && nextTopic && !embed ? { href: `/learn/${category}/${nextTopic.slug}`, title: nextTopic.title } : undefined}
+              />
+              {!nextLayer && !embed && (
+                <Link href={`/learn/${category}`} className="text-center text-sm font-semibold text-ink-soft underline">
+                  Back to the roadmap
+                </Link>
+              )}
+            </div>
+          </div>
+        </aside>
       </div>
-    </div>
+
+      <InSlot node={embed ? null : sidebar}>
+        <LayerSteps layers={states} active={active} onPick={go} />
+        <StageList cat={cat} current={meta} progress={progress} />
+      </InSlot>
+    </PanelSlot.Provider>
+    </MotionConfig>
   );
 }

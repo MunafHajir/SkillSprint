@@ -44,6 +44,7 @@ body {
 }
 
 /* Written (Knowledge) content */
+.prose-ss > :first-child { margin-top: 0; }
 .prose-ss h2 { font-size: 1.35rem; font-weight: 700; margin: 2rem 0 0.75rem; }
 .prose-ss h3 { font-size: 1.1rem; font-weight: 700; margin: 1.5rem 0 0.5rem; }
 .prose-ss p { line-height: 1.75; margin: 0.85rem 0; color: var(--ink); }
@@ -80,3 +81,8 @@ body {
 .prose-ss table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.95rem; }
 .prose-ss th, .prose-ss td { border: 1px solid var(--line); padding: 0.5rem 0.7rem; text-align: left; }
 .prose-ss th { background: #f4efe6; }
+
+/* Concept scene in full screen: centre it and fit the height */
+.stage-box:fullscreen { display: flex; align-items: center; justify-content: center; border-radius: 0; border: 0; }
+.stage-box:fullscreen > :first-child { width: 100%; }
+.stage-box:fullscreen svg[viewBox]:not(svg svg) { max-height: 100vh; }

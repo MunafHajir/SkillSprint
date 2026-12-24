@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
-import { categories } from "@/content/categories";
+import { categories, getCategory } from "@/content/categories";
+import { isTopicBuilt } from "@/content/registry";
 import { LAYER_META, LAYER_ORDER } from "@/content/types";
 import { layerStyles } from "@/components/learn/layerStyles";
-import { useStats } from "@/components/site/Header";
-import { allLayers, badges, growth, growthHistory, progressPct } from "@/lib/progress/derive";
+import { useStats } from "@/components/shell/useStats";
+import { allLayers, badges, growth, growthHistory, localDay, nextStep, progressPct, recentWins } from "@/lib/progress/derive";
 import { progressActions, useHydrated, useProgress } from "@/lib/progress/store";
 import { GrowthChart } from "./GrowthChart";
 
@@ -14,10 +15,46 @@ function Tile({ label, children, sub }: { label: string; children: React.ReactNo
   return (
     <div className="rounded-3xl border border-line bg-card p-5">
       <p className="text-sm font-medium text-ink-soft">{label}</p>
-      <div className="mt-1 text-3xl font-extrabold tracking-tight">{children}</div>
-      {sub && <div className="mt-2 text-sm text-ink-soft">{sub}</div>}
+      <div className="mt-1 text-2xl font-extrabold tracking-tight">{children}</div>
+      {sub && <div className="mt-3 text-sm text-ink-soft">{sub}</div>}
     </div>
   );
+}
+
+function Bar({ pct, className }: { pct: number; className: string }) {
+  return (
+    <div className="h-2.5 overflow-hidden rounded-full bg-[#efeae1]">
+      <div className={`h-full rounded-full ${className}`} style={{ width: `${Math.max(0, Math.min(100, pct))}%` }} />
+    </div>
+  );
+}
+
+/** Same shape as the real page so nothing jumps when progress loads. */
+function Skeleton() {
+  const block = "animate-pulse rounded-3xl bg-line/50 motion-reduce:animate-none";
+  return (
+    <div className="space-y-6" aria-busy="true" aria-label="Loading your dashboard">
+      <div className="h-10 w-64 animate-pulse rounded-xl bg-line/50 motion-reduce:animate-none" />
+      <div className={`${block} h-36`} />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className={`${block} h-36`} />
+        <div className={`${block} h-36`} />
+        <div className={`${block} h-36`} />
+      </div>
+    </div>
+  );
+}
+
+const WEEKDAY = (d: Date) => d.toLocaleDateString(undefined, { weekday: "narrow" });
+
+function timeAgo(iso: string, now = Date.now()) {
+  const m = Math.round((now - new Date(iso).getTime()) / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? "yesterday" : `${d} days ago`;
 }
 
 export function Dashboard() {
@@ -27,37 +64,111 @@ export function Dashboard() {
 
   const data = useMemo(() => {
     const layers = allLayers(categories);
+    const sd = getCategory("system-design")!;
+    const next = nextStep(sd, progress, (t) => isTopicBuilt(sd.slug, t));
+    const stageNo = next?.topic.stage ?? 1;
+    const inStage = layers.filter((l) => l.category === sd.slug && l.stage === stageNo);
     return {
       layers,
+      sd,
+      next,
+      stage: {
+        title: sd.stages.find((s) => s.number === stageNo)?.title ?? "",
+        done: inStage.filter((l) => progress.layers[l.key]?.completedAt).length,
+        total: inStage.length,
+      },
       pct: progressPct(layers, progress),
       done: layers.filter((l) => progress.layers[l.key]?.completedAt).length,
       growth: growth(layers, progress),
       history: growthHistory(layers, progress),
       badges: badges(categories, progress),
+      wins: recentWins(categories, progress),
     };
   }, [progress]);
 
-  if (!hydrated) return <div className="h-96" />;
+  const [showLocked, setShowLocked] = useState(false);
 
-  const earned = data.badges.filter((b) => b.earned).length;
+  if (!hydrated) return <Skeleton />;
+
+  const earned = data.badges.filter((b) => b.earned);
+  const locked = data.badges.filter((b) => !b.earned);
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    return { label: WEEKDAY(d), on: streak.days.has(localDay(d)), today: i === 6 };
+  });
+  const toNext = level.next - xp;
+  const next = data.next;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Your dashboard</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{data.done ? "Good to see you again" : "Your dashboard"}</h1>
         <p className="mt-1 text-ink-soft">How much you know, understand and can do, and how it&apos;s changing.</p>
       </div>
 
+      {/* next action */}
+      <section className="flex flex-wrap items-center gap-5 rounded-3xl bg-ink p-6 text-white sm:p-7">
+        <div className="min-w-[240px] flex-1">
+          {next ? (
+            <>
+              <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-[#ffb27a]">
+                {data.done ? (next.started ? "Pick up where you left off" : "Up next") : "Start here"}
+              </p>
+              <h2 className="mt-1.5 text-2xl font-extrabold">
+                {next.topic.title} · {LAYER_META[next.layer].label}
+              </h2>
+              <p className="mt-1 text-sm text-[#cfd3dc]">
+                Stage {next.topic.stage} · +{LAYER_META[next.layer].baseXp} XP
+                {toNext <= LAYER_META[next.layer].baseXp && ` · gets you to level ${level.level + 1}`}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-[#ffb27a]">All caught up</p>
+              <h2 className="mt-1.5 text-2xl font-extrabold">You&apos;ve finished every topic built so far</h2>
+              <p className="mt-1 text-sm text-[#cfd3dc]">Retake a few checks to grow your scores while new topics land.</p>
+            </>
+          )}
+        </div>
+        <Link
+          href={next ? `/learn/${data.sd.slug}/${next.topic.slug}` : `/learn/${data.sd.slug}`}
+          className="flex h-12 items-center rounded-full bg-[#ff9f43] px-6 text-base font-extrabold text-ink transition-transform hover:-translate-y-0.5"
+        >
+          {next ? (data.done ? "Continue →" : "Start →") : "Open the roadmap →"}
+        </Link>
+      </section>
+
       <div className="grid gap-4 sm:grid-cols-3">
+        <Tile
+          label="Streak"
+          sub={
+            <>
+              <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] font-semibold">
+                {week.map((d, i) => (
+                  <div key={i}>
+                    <span className={d.today ? "text-ink" : ""}>{d.label}</span>
+                    <span
+                      className={`mt-1 block h-6 rounded-md ${d.on ? "bg-[#ff7a2f]" : d.today ? "border-2 border-dashed border-[#ffb27a]" : "bg-[#efeae1]"}`}
+                    />
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2">
+                {streak.learnedToday ? "You learned today." : `Complete a layer today to ${streak.current ? "keep" : "start"} it.`} Best: {streak.longest}
+              </p>
+            </>
+          }
+        >
+          {streak.current} {streak.current === 1 ? "day" : "days"}
+        </Tile>
         <Tile
           label="Level"
           sub={
             <>
-              <div className="h-2 overflow-hidden rounded-full bg-line">
-                <div className="h-full rounded-full bg-ink" style={{ width: `${Math.round(level.pct * 100)}%` }} />
-              </div>
-              <p className="mt-1.5">
-                {xp} XP · {level.next - xp} XP to level {level.level + 1}
+              <Bar pct={level.pct * 100} className="bg-concept" />
+              <p className="mt-2">
+                {xp} XP · {toNext} to level {level.level + 1}
               </p>
             </>
           }
@@ -65,40 +176,62 @@ export function Dashboard() {
           Lv {level.level}
         </Tile>
         <Tile
-          label="Streak"
+          label={next ? "Next badge" : "Progress"}
           sub={
-            streak.learnedToday
-              ? `✓ You learned today · best ${streak.longest} days`
-              : `Complete a layer today to ${streak.current ? "keep" : "start"} it · best ${streak.longest} days`
+            next ? (
+              <>
+                <Bar pct={(data.stage.done / data.stage.total) * 100} className="bg-good" />
+                <p className="mt-2">
+                  {data.stage.done} of {data.stage.total} layers in Stage {next.topic.stage}
+                </p>
+              </>
+            ) : (
+              `${data.done} of ${data.layers.length} layers complete`
+            )
           }
         >
-          🔥 {streak.current} {streak.current === 1 ? "day" : "days"}
-        </Tile>
-        <Tile label="Progress" sub={`${data.done} of ${data.layers.length} layers complete`}>
-          {data.pct}%
+          <span className="text-xl">{next ? `Stage Clear: ${data.stage.title}` : `${data.pct}%`}</span>
         </Tile>
       </div>
 
-      <section className="rounded-3xl border border-line bg-card p-5 sm:p-6">
-        <h2 className="text-xl font-bold">Growth</h2>
-        <p className="text-sm text-ink-soft">
-          Your best check scores, averaged over every layer of that type in the roadmap. Completing a layer without passing
-          its check adds progress but not growth.
-        </p>
-        <div className="mt-5 space-y-4">
-          {LAYER_ORDER.map((l) => (
-            <div key={l} className="grid items-center gap-x-4 gap-y-1 sm:grid-cols-[140px_1fr_48px]">
-              <span className="font-semibold">
-                {layerStyles[l].icon} {LAYER_META[l].label}
-              </span>
-              <div className="h-3 overflow-hidden rounded-full bg-line/70 max-sm:order-last max-sm:col-span-2">
-                <div className={`h-full rounded-full ${layerStyles[l].bg}`} style={{ width: `${data.growth[l]}%` }} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="rounded-3xl border border-line bg-card p-5 sm:p-6">
+          <h2 className="text-xl font-bold">Recent wins</h2>
+          {data.wins.length ? (
+            <ul className="mt-3 divide-y divide-line">
+              {data.wins.map((w, i) => (
+                <li key={i} className="flex items-center gap-3 py-2.5 text-sm">
+                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${layerStyles[w.type].bg}`} aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <span className="font-semibold">{w.topicTitle}</span> · {LAYER_META[w.type].label}{" "}
+                    {w.kind === "complete" ? "complete" : "check"}
+                    <span className="block text-xs text-ink-soft">{timeAgo(w.at)}</span>
+                  </span>
+                  <b className={w.kind === "complete" || (w.score ?? 0) >= 67 ? "text-good" : "text-ink-soft"}>
+                    {w.kind === "complete" ? `+${w.xp} XP` : `${w.score}%`}
+                  </b>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-ink-soft">Finish a layer or take a check and it shows up here.</p>
+          )}
+        </section>
+
+        <section className="rounded-3xl border border-line bg-card p-5 sm:p-6">
+          <h2 className="text-xl font-bold">Growth</h2>
+          <p className="text-sm text-ink-soft">Grows when you pass checks, not just when you click complete.</p>
+          <div className="mt-4 space-y-3.5">
+            {LAYER_ORDER.map((l) => (
+              <div key={l} className="grid grid-cols-[96px_1fr_36px] items-center gap-3 text-sm">
+                <span className={`font-bold ${layerStyles[l].text}`}>{LAYER_META[l].label}</span>
+                <Bar pct={data.growth[l]} className={layerStyles[l].bg} />
+                <span className="text-right font-mono font-bold">{data.growth[l]}</span>
               </div>
-              <span className="text-right font-mono font-bold">{data.growth[l]}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+            ))}
+          </div>
+        </section>
+      </div>
 
       <section className="rounded-3xl border border-line bg-card p-5 sm:p-6">
         <h2 className="mb-1 text-xl font-bold">Growth over time</h2>
@@ -108,31 +241,45 @@ export function Dashboard() {
 
       <section>
         <h2 className="text-xl font-bold">
-          Badges <span className="text-base font-medium text-ink-soft">· {earned}/{data.badges.length}</span>
+          Badges <span className="text-base font-medium text-ink-soft">· {earned.length}/{data.badges.length}</span>
         </h2>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {data.badges.map((b) => (
-            <div
-              key={b.id}
-              className={`rounded-3xl border-2 p-4 ${b.earned ? "border-ink bg-card shadow-[3px_3px_0_0_var(--ink)]" : "border-dashed border-line bg-card/50"}`}
-            >
-              <div className={`text-3xl ${b.earned ? "" : "opacity-30 grayscale"}`}>{b.icon}</div>
-              <p className="mt-2 font-bold leading-tight">{b.title}</p>
-              <p className="mt-0.5 text-xs text-ink-soft">{b.earned ? "Earned" : b.description}</p>
-            </div>
-          ))}
-        </div>
+        {earned.length > 0 ? (
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {earned.map((b) => (
+              <div key={b.id} className="rounded-3xl border-2 border-ink bg-card p-4 shadow-[3px_3px_0_0_var(--ink)]">
+                <div className="text-3xl">{b.icon}</div>
+                <p className="mt-2 font-bold leading-tight">{b.title}</p>
+                <p className="mt-0.5 text-xs text-ink-soft">{b.description}</p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-sm text-ink-soft">Your first badge comes with your first finished layer.</p>
+        )}
+        {locked.length > 0 && (
+          <div className="mt-4">
+            <button onClick={() => setShowLocked((v) => !v)} aria-expanded={showLocked} className="text-sm font-semibold underline">
+              {showLocked ? "Hide" : "Show"} {locked.length} badges still to unlock
+            </button>
+            {showLocked && (
+              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                {locked.map((b) => (
+                  <li key={b.id} className="flex items-center gap-3 rounded-2xl border border-dashed border-line bg-card/60 px-3 py-2 text-sm">
+                    <span className="text-xl opacity-40 grayscale" aria-hidden>
+                      {b.icon}
+                    </span>
+                    <span>
+                      <b>{b.title}</b> <span className="text-ink-soft">· {b.description}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </section>
 
       <Backup />
-
-      {data.done === 0 && (
-        <p className="text-center">
-          <Link href="/learn/system-design" className="font-semibold underline">
-            Start your first topic →
-          </Link>
-        </p>
-      )}
     </div>
   );
 }
