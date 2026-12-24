@@ -1,0 +1,45 @@
+## One address, many servers
+
+When you scale out, you have several servers but users should still see **one** website. A **load balancer** sits in
+front: users connect to it, and it forwards each request to one of the servers behind it, then passes the answer back.
+
+Users never know how many servers there are. You can add, remove or restart servers without changing anything for
+them.
+
+## How it picks a server
+
+The rule it uses to choose is called the **strategy**:
+
+| Strategy | How it picks | Good when |
+|---|---|---|
+| **Round robin** | takes turns: 1, 2, 3, 1, 2, 3… | servers are identical and requests cost about the same |
+| **Least connections** | the server with the fewest requests in progress | some requests or servers are slower than others |
+| **Random** | any server, at random | simple; evens out over many requests |
+| **Hash** (e.g. of user ID) | the same user always lands on the same server | each server keeps something per user, like a local cache |
+
+Round robin is the default almost everywhere. Its weakness: it gives a **slow** server just as much work as a fast
+one, so that server's queue grows while the others sit idle. Least connections notices the slow server is busy and
+sends it less.
+
+## Health checks
+
+A load balancer is also your first line of defence against failures. It sends each server a small request every
+few seconds (a **health check**, often `GET /health`). A server that stops answering is taken **out of rotation**: no
+more traffic goes to it until it answers again.
+
+Without health checks, the balancer keeps sending its share of requests to a dead server, and that share of users
+sees errors.
+
+## Layer 4 vs layer 7
+
+- A **layer 4** (L4) balancer forwards raw connections. It's very fast but doesn't look inside the requests.
+- A **layer 7** (L7) balancer understands HTTP. It can route `/api` to one group of servers and `/images` to another,
+  add headers, or end HTTPS so servers don't have to.
+
+Common choices: **nginx**, **HAProxy**, **Envoy**, or a cloud balancer like AWS ALB / Google Cloud Load Balancing.
+
+## Isn't the balancer a single point of failure?
+
+It could be. In practice it's a very simple, very reliable program, and you run **two or more** of them: DNS hands out
+several addresses, or the two share one address and the standby takes over if the main one dies. Cloud load
+balancers do this for you.

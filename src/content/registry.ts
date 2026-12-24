@@ -6,6 +6,7 @@ import { dns } from "./system-design/dns";
 import { httpHttps } from "./system-design/http-https";
 import { latencyThroughput } from "./system-design/latency-throughput";
 import { scalingUpVsOut } from "./system-design/scaling-up-vs-out";
+import { loadBalancing } from "./system-design/load-balancing";
 
 /**
  * Built topic content, keyed `${category}/${topic}`.
@@ -19,6 +20,7 @@ export const topicContent: Record<string, TopicContent> = {
   "system-design/http-https": httpHttps,
   "system-design/latency-throughput": latencyThroughput,
   "system-design/scaling-up-vs-out": scalingUpVsOut,
+  "system-design/load-balancing": loadBalancing,
 };
 
 export const isTopicBuilt = (category: string, topic: string) => `${category}/${topic}` in topicContent;
