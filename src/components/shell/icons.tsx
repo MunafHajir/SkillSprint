@@ -16,9 +16,6 @@ const base = (p: SVGProps<SVGSVGElement>) => ({
 export const BoltIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}><path d="M13 2 4 14h7l-1 8 9-12h-7z" /></svg>
 );
-export const HomeIcon = (p: SVGProps<SVGSVGElement>) => (
-  <svg {...base(p)}><path d="M3 11 12 4l9 7M5 10v10h14V10" /></svg>
-);
 export const BookIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}><path d="M4 19V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM8 7h6" /></svg>
 );

@@ -4,17 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useHydrated } from "@/lib/progress/store";
-import { BoltIcon, BookIcon, ChartIcon, FlameIcon, HomeIcon } from "./icons";
+import { BoltIcon, BookIcon, ChartIcon, FlameIcon } from "./icons";
 import { SidebarSlot } from "./slots";
 import { useStats } from "./useStats";
 
 const NAV = [
-  { href: "/", label: "Home", Icon: HomeIcon },
+  { href: "/", label: "Dashboard", Icon: ChartIcon },
   { href: "/learn/system-design", label: "Learn", Icon: BookIcon },
-  { href: "/dashboard", label: "Dashboard", Icon: ChartIcon },
 ];
 
-const isOn = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+const isOn = (path: string, href: string) => (href === "/" ? path === "/" || path === "/dashboard" : path.startsWith(href));
 
 function Logo() {
   return (
@@ -112,7 +111,7 @@ function MobileTabBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       {NAV.map(({ href, label, Icon }) => {
         const on = isOn(path, href);

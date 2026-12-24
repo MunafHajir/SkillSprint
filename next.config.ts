@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
 };
 
-const withMDX = createMDX({});
+// remark-gfm: GitHub-style tables in the Understand articles. Plugin given by name so it also works with Turbopack.
+const withMDX = createMDX({ options: { remarkPlugins: [["remark-gfm"]] } });
 
 export default withMDX(nextConfig);

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { Dashboard } from "@/components/dashboard/Dashboard";
+import { GoHome } from "@/components/site/GoHome";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
 
 export default function DashboardPage() {
-  return <Dashboard />;
+  return <GoHome />;
 }

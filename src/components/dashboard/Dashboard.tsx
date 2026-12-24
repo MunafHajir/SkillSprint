@@ -89,6 +89,7 @@ export function Dashboard() {
   const [showLocked, setShowLocked] = useState(false);
 
   if (!hydrated) return <Skeleton />;
+  if (data.done === 0) return <Welcome firstHref={data.next ? `/learn/${data.sd.slug}/${data.next.topic.slug}` : `/learn/${data.sd.slug}`} firstTitle={data.next?.topic.title} />;
 
   const earned = data.badges.filter((b) => b.earned);
   const locked = data.badges.filter((b) => !b.earned);
@@ -277,6 +278,64 @@ export function Dashboard() {
             )}
           </div>
         )}
+      </section>
+
+      <Backup />
+    </div>
+  );
+}
+
+const PART_TEXT = {
+  knowledge: "A short, plain-language explanation of the idea.",
+  concept: "An animated scene you step through, then play with.",
+  skill: "A small lab you run on your own computer.",
+} as const;
+
+/** First visit: explain the idea and get the learner into topic 1. Gone after the first finished part. */
+function Welcome({ firstHref, firstTitle }: { firstHref: string; firstTitle?: string }) {
+  return (
+    <div className="space-y-6">
+      <section className="rounded-3xl bg-ink p-6 text-white sm:p-9">
+        <p className="text-xs font-extrabold uppercase tracking-[0.08em] text-[#ffb27a]">Welcome to SkillSprint</p>
+        <h1 className="mt-2 max-w-2xl text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
+          Learn system design by watching it work.
+        </h1>
+        <p className="mt-3 max-w-2xl text-[#cfd3dc]">
+          18 short topics, from a single server to systems that serve millions. Every topic comes in up to three parts:
+        </p>
+        <ol className="mt-6 grid gap-3 sm:grid-cols-3">
+          {LAYER_ORDER.map((l, i) => (
+            <li key={l} className="rounded-2xl bg-white/[0.07] p-4">
+              <span className={`flex h-9 w-9 items-center justify-center rounded-full text-base font-extrabold text-white ${layerStyles[l].bg}`}>
+                {i + 1}
+              </span>
+              <p className="mt-3 text-lg font-extrabold">{LAYER_META[l].label}</p>
+              <p className="text-sm text-[#cfd3dc]">{PART_TEXT[l]}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-7 flex flex-wrap items-center gap-4">
+          <Link
+            href={firstHref}
+            className="flex h-12 items-center rounded-full bg-[#ff9f43] px-6 text-base font-extrabold text-ink transition-transform hover:-translate-y-0.5"
+          >
+            Start{firstTitle ? `: ${firstTitle}` : ""} →
+          </Link>
+          <span className="text-sm text-[#cfd3dc]">About 10 minutes per part. Your progress is saved in this browser.</span>
+        </div>
+      </section>
+
+      <section className="grid gap-4 sm:grid-cols-3">
+        {[
+          ["Earn XP", "Every finished part earns XP and levels you up."],
+          ["Keep a streak", "Learn something each day to grow your streak."],
+          ["Watch yourself grow", "Checks show how well each idea stuck."],
+        ].map(([t, d]) => (
+          <div key={t} className="rounded-3xl border border-line bg-card p-5">
+            <p className="font-bold">{t}</p>
+            <p className="mt-1 text-sm text-ink-soft">{d}</p>
+          </div>
+        ))}
       </section>
 
       <Backup />

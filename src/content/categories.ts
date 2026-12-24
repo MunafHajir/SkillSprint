@@ -11,6 +11,7 @@ const soon = (slug: string, title: string, tagline: string, emoji: string): Cate
   topics: [],
 });
 
+/** Only `available` categories are shown anywhere in the app (v1: System Design). The rest stay switched off. */
 export const categories: Category[] = [
   systemDesign,
   soon("devops", "DevOps", "Ship, run and watch software in production.", "🚀"),
