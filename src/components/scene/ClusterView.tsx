@@ -22,7 +22,7 @@ function serverY(i: number, n: number) {
 function boxH(n: number, workers: number) {
   const rows = Math.ceil(workers / 8);
   const base = n === 1 ? 120 : Math.min(84, (CH - 60) / n - 12);
-  return Math.max(base, 40 + rows * 14);
+  return Math.max(base, (n === 1 ? 40 : 34) + rows * 14);
 }
 
 function Users({ rate }: { rate: number }) {
@@ -47,15 +47,12 @@ function Users({ rate }: { rate: number }) {
 function Balancer({ label }: { label: string }) {
   return (
     <g transform={`translate(${LB.x} ${LB.y})`}>
-      <rect x={-62} y={-34} width={124} height={68} rx={16} fill="#fbe8f3" stroke="#c2389a" strokeWidth={2.5} />
-      <path d="M-30 4 h18 M-12 4 l10 -12 M-12 4 l10 12 M-12 4 h12" stroke="#c2389a" strokeWidth={2.5} fill="none" strokeLinecap="round" />
-      <text x={14} y={0} fontSize={12} fontWeight={800} fill="#1f2430">
-        Load
+      <text x={0} y={-40} textAnchor="middle" fontSize={12.5} fontWeight={800} fill="#1f2430">
+        Load balancer
       </text>
-      <text x={14} y={14} fontSize={12} fontWeight={800} fill="#1f2430">
-        balancer
-      </text>
-      <text x={0} y={52} textAnchor="middle" fontSize={11.5} fontWeight={700} fill="#a12a7f">
+      <rect x={-34} y={-28} width={68} height={56} rx={16} fill="#fbe8f3" stroke="#c2389a" strokeWidth={2.5} />
+      <path d="M-18 0 h12 M-6 0 l16 -14 M-6 0 l16 14 M-6 0 h16" stroke="#c2389a" strokeWidth={2.5} fill="none" strokeLinecap="round" opacity={0.6} />
+      <text x={0} y={46} textAnchor="middle" fontSize={11.5} fontWeight={700} fill="#a12a7f">
         {label}
       </text>
     </g>

@@ -1,0 +1,47 @@
+## Your server is full. Now what?
+
+In the last topic, a server that gets more requests than its **capacity** builds a queue, and latency explodes.
+When traffic keeps growing, you have two ways to add capacity:
+
+- **Scale up** (vertical): replace the machine with a **bigger one**: more CPU cores, more memory.
+- **Scale out** (horizontal): add **more machines** of the same size and spread the traffic across them.
+
+## Scaling up
+
+The easy option. Your code doesn't change: it just runs on a bigger box.
+
+- **Pro:** simple. No new moving parts, one machine to look after.
+- **Con: it gets expensive fast.** The biggest machines cost far more per unit of power than mid-sized ones.
+- **Con: there's a ceiling.** At some point there is no bigger machine to buy.
+- **Con: one machine is one point of failure.** If it crashes or you restart it for an update, everything is down.
+
+## Scaling out
+
+Run several copies of your server and put a **load balancer** in front (the next topic). Users talk to the load
+balancer; it passes each request to one of the servers.
+
+- **Pro:** almost no ceiling. Need more? Add another machine.
+- **Pro:** small machines are cheap, and you only pay for as many as you need right now.
+- **Pro: survives failures.** If one machine dies, the others keep serving. You can update them one at a time.
+- **Con:** more moving parts: a load balancer, several machines to deploy and monitor.
+
+## The catch: servers must be stateless
+
+Scaling out only works if **any server can answer any request**. If server 1 keeps your login session in its own
+memory, and your next request lands on server 2, you're suddenly logged out.
+
+So servers that scale out are kept **stateless**: anything that must be remembered (sessions, carts, uploads) goes
+into a shared place every server can reach, like a database, a cache such as Redis, or object storage.
+
+## In practice
+
+| | Scale up | Scale out |
+|---|---|---|
+| Effort | lowest | needs a load balancer and stateless servers |
+| Cost as you grow | rises steeply | rises in line with traffic |
+| Limit | the biggest machine you can buy | very high |
+| One machine fails | everything is down | the rest keep going |
+
+Most teams **scale up first** (it's cheap in effort while you're small), then **scale out** when they need more
+capacity or can't afford downtime. Databases are often scaled up for longer, because spreading data across machines
+is hard: that's Stage 3.
