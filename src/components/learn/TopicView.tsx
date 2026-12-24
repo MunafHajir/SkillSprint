@@ -13,7 +13,8 @@ import { Check } from "./Check";
 import { CompleteBar } from "./CompleteBar";
 import { layerStyles } from "./layerStyles";
 import { SkillLab } from "./SkillLab";
-import { LayerRow, LayerSteps, StageList, type LayerState } from "./TopicNav";
+import { LayerRow, LayerSteps, PART_HINT, StageList, type LayerState } from "./TopicNav";
+import { openTour, TopicTour } from "./TopicTour";
 
 const PANEL_INTRO: Record<LayerType, { title: string; body: string }> = {
   knowledge: { title: "Read first", body: "Read the explanation, then take the quick check to test what stuck." },
@@ -81,6 +82,10 @@ export function TopicView({ category, topic, embed = false }: { category: string
                       {cat.title}
                     </Link>{" "}
                     / Stage {meta.stage} / Topic {topicIndex + 1}
+                    <span aria-hidden> · </span>
+                    <button onClick={openTour} className="font-semibold text-ink underline decoration-line underline-offset-2 hover:decoration-ink">
+                      How this works
+                    </button>
                   </nav>
                 )}
                 <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight sm:text-3xl">{meta.title}</h1>
@@ -93,11 +98,11 @@ export function TopicView({ category, topic, embed = false }: { category: string
 
             {layers.length > 1 && (
               <div className={`mt-4 ${embed ? "" : "lg:hidden"}`}>
-                <LayerRow layers={states} active={active} onPick={go} />
+                <LayerRow layers={states} active={active} upNext={nextLayer} onPick={go} />
               </div>
             )}
 
-            <div className="mt-5" key={active}>
+            <div className="mt-5" key={active} data-tour="stage">
               {layer.type === "knowledge" && (
                 <article className="prose-ss max-w-[760px] rounded-3xl border border-line bg-card p-6 sm:p-8">
                   <layer.Content />
@@ -106,11 +111,38 @@ export function TopicView({ category, topic, embed = false }: { category: string
               {layer.type === "concept" && <layer.Scene />}
               {layer.type === "skill" && <SkillLab layer={layer} />}
             </div>
+
+            {nextLayer && (
+              <button
+                onClick={() => go(nextLayer)}
+                className="group mt-5 flex w-full max-w-[760px] items-center gap-4 rounded-3xl border-2 border-dashed border-ink/25 bg-card p-4 text-left transition-colors hover:border-ink"
+              >
+                <span
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-base font-extrabold text-white ${layerStyles[nextLayer].bg}`}
+                  aria-hidden
+                >
+                  {layers.indexOf(nextLayer) + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-extrabold uppercase tracking-[0.08em] text-ink-soft">
+                    {states.find((x) => x.type === active)?.done ? "Up next" : "When you're done here"}
+                  </span>
+                  <span className="block font-bold">
+                    Part {layers.indexOf(nextLayer) + 1}: {LAYER_META[nextLayer].label}{" "}
+                    <span className="font-normal text-ink-soft">· {PART_HINT[nextLayer]}</span>
+                  </span>
+                </span>
+                <span className="text-xl transition-transform group-hover:translate-x-1" aria-hidden>
+                  →
+                </span>
+              </button>
+            )}
           </div>
         </div>
 
         {/* right panel */}
         <aside
+          data-tour="panel"
           aria-label="Explanation and controls"
           className="border-t border-line bg-card xl:sticky xl:top-0 xl:h-screen xl:overflow-y-auto xl:border-l xl:border-t-0"
         >
@@ -123,10 +155,10 @@ export function TopicView({ category, topic, embed = false }: { category: string
             )}
             {/* StoryPlayer / SkillLab put their explanation and controls here */}
             <div ref={setPanel} className="flex flex-col gap-5 empty:hidden" key={`slot-${active}`} />
-            <div className="border-t border-line pt-5">
+            <div className="border-t border-line pt-5" data-tour="check">
               <Check key={`check-${key}`} layerKey={key} type={active} questions={layer.check} />
             </div>
-            <div className="flex flex-col gap-3 bg-card xl:sticky xl:bottom-0 xl:-mx-5 xl:-mb-5 xl:mt-auto xl:px-5 xl:pb-5 xl:pt-2">
+            <div data-tour="check" className="flex flex-col gap-3 bg-card xl:sticky xl:bottom-0 xl:-mx-5 xl:-mb-5 xl:mt-auto xl:px-5 xl:pb-5 xl:pt-2">
               <CompleteBar
                 layerKey={key}
                 type={active}
@@ -146,8 +178,10 @@ export function TopicView({ category, topic, embed = false }: { category: string
         </aside>
       </div>
 
+      {!embed && <TopicTour />}
+
       <InSlot node={embed ? null : sidebar}>
-        <LayerSteps layers={states} active={active} onPick={go} />
+        <LayerSteps layers={states} active={active} upNext={nextLayer} onPick={go} />
         <StageList cat={cat} current={meta} progress={progress} />
       </InSlot>
     </PanelSlot.Provider>

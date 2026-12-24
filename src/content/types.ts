@@ -8,9 +8,9 @@ export const LAYER_META: Record<
   LayerType,
   { label: string; short: string; verb: string; baseXp: number }
 > = {
-  knowledge: { label: "Knowledge", short: "K", verb: "Read", baseXp: 10 },
-  concept: { label: "Concept", short: "C", verb: "See it", baseXp: 20 },
-  skill: { label: "Skill", short: "S", verb: "Do it", baseXp: 40 },
+  knowledge: { label: "Understand", short: "U", verb: "Read", baseXp: 10 },
+  concept: { label: "Visualize", short: "V", verb: "See it", baseXp: 20 },
+  skill: { label: "Practice", short: "P", verb: "Do it", baseXp: 40 },
 };
 
 /** A single multiple-choice question used by every layer's check. */

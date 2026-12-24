@@ -9,55 +9,92 @@ import { layerStyles } from "./layerStyles";
 
 export type LayerState = { type: LayerType; done: boolean; best?: number };
 
-const SUB: Record<LayerType, string> = {
-  knowledge: "Read",
-  concept: "Watch & play",
-  skill: "Hands-on lab",
+/** What you do in each part, in plain words. */
+export const PART_HINT: Record<LayerType, string> = {
+  knowledge: "Read a short explanation",
+  concept: "Watch it, then play",
+  skill: "Try it on your own machine",
 };
 
-function Mark({ l, on }: { l: LayerState; on: boolean }) {
+function Mark({ l, n, on }: { l: LayerState; n: number; on: boolean }) {
   const s = layerStyles[l.type];
   if (l.done)
     return (
-      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-good text-xs font-extrabold text-white" aria-hidden>
+      <span className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-good text-sm font-extrabold text-white" aria-hidden>
         ✓
       </span>
     );
   return (
     <span
-      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-extrabold ${s.border} ${on ? `${s.bg} text-white` : `bg-card ${s.text}`}`}
+      className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-extrabold ${s.border} ${on ? `${s.bg} text-white` : `bg-card ${s.text}`}`}
       aria-hidden
     >
-      {LAYER_META[l.type].short}
+      {n}
     </span>
   );
 }
 
-/** Vertical K/C/S steps, used in the sidebar. */
-export function LayerSteps({ layers, active, onPick }: { layers: LayerState[]; active: LayerType; onPick: (l: LayerType) => void }) {
+function UpNext() {
   return (
-    <div>
-      <p className="mb-2 px-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-soft">This topic</p>
-      <div className="flex flex-col gap-1" role="tablist" aria-label="Layers" aria-orientation="vertical">
-        {layers.map((l) => {
+    <span className="relative ml-auto flex shrink-0 items-center gap-1 rounded-full bg-ink px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white">
+      <span className="relative flex h-1.5 w-1.5">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#ff9f43] opacity-75 motion-reduce:hidden" />
+        <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#ff9f43]" />
+      </span>
+      Up next
+    </span>
+  );
+}
+
+type NavProps = { layers: LayerState[]; active: LayerType; upNext?: LayerType; onPick: (l: LayerType) => void };
+
+/** Numbered 1-2-3 path of this topic's parts, used in the sidebar. */
+export function LayerSteps({ layers, active, upNext, onPick }: NavProps) {
+  const done = layers.filter((l) => l.done).length;
+  return (
+    <div data-tour="parts">
+      <p className="mb-2 flex items-center justify-between px-1 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-soft">
+        <span>This topic · {layers.length} parts</span>
+        <span className="normal-case tracking-normal">
+          {done}/{layers.length} done
+        </span>
+      </p>
+      <div
+        className="relative flex flex-col gap-1 before:absolute before:bottom-7 before:left-[25px] before:top-7 before:w-0.5 before:bg-line"
+        role="tablist"
+        aria-label="Parts of this topic"
+        aria-orientation="vertical"
+      >
+        {layers.map((l, i) => {
           const on = l.type === active;
           const s = layerStyles[l.type];
+          const next = l.type === upNext && !on;
           return (
             <button
               key={l.type}
               role="tab"
               aria-selected={on}
               onClick={() => onPick(l.type)}
-              className={`flex w-full items-center gap-2.5 rounded-xl border-2 px-2.5 py-2 text-left transition-colors ${on ? `${s.border} ${s.soft}` : "border-transparent hover:bg-paper"}`}
+              className={`group flex w-full items-center gap-2.5 rounded-xl border-2 px-2 py-2 text-left transition-colors ${
+                on ? `${s.border} ${s.soft}` : next ? "border-dashed border-ink/30 bg-card hover:border-ink" : "border-transparent hover:bg-paper"
+              }`}
             >
-              <Mark l={l} on={on} />
-              <span className="min-w-0">
-                <span className="block text-sm font-bold">{LAYER_META[l.type].label}</span>
+              <Mark l={l} n={i + 1} on={on} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5 text-sm font-bold">
+                  {LAYER_META[l.type].label}
+                  {next && <UpNext />}
+                </span>
                 <span className="block text-xs text-ink-soft">
-                  {l.done ? "Done" : SUB[l.type]}
+                  {l.done ? "Done" : PART_HINT[l.type]}
                   {l.best !== undefined && ` · check ${l.best}%`}
                 </span>
               </span>
+              {!on && (
+                <span className="text-ink-soft transition-transform group-hover:translate-x-0.5" aria-hidden>
+                  ›
+                </span>
+              )}
             </button>
           );
         })}
@@ -66,26 +103,39 @@ export function LayerSteps({ layers, active, onPick }: { layers: LayerState[]; a
   );
 }
 
-/** Horizontal K/C/S row, used under the title on phones and in embeds. */
-export function LayerRow({ layers, active, onPick }: { layers: LayerState[]; active: LayerType; onPick: (l: LayerType) => void }) {
+/** The same 1-2-3 path as a row, used under the title on phones and in embeds. */
+export function LayerRow({ layers, active, upNext, onPick }: NavProps) {
   return (
-    <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${layers.length}, minmax(0, 1fr))` }} role="tablist" aria-label="Layers">
-      {layers.map((l) => {
+    <div data-tour="parts" className="flex items-stretch gap-1" role="tablist" aria-label="Parts of this topic">
+      {layers.map((l, i) => {
         const on = l.type === active;
         const s = layerStyles[l.type];
+        const next = l.type === upNext && !on;
         return (
-          <button
-            key={l.type}
-            role="tab"
-            aria-selected={on}
-            onClick={() => onPick(l.type)}
-            className={`flex h-11 items-center justify-center gap-1.5 rounded-xl border-2 px-2 text-sm font-bold transition-colors ${
-              on ? `${s.border} ${s.bg} text-white` : l.done ? "border-good/30 bg-good/10 text-[#17784b]" : "border-line bg-card text-ink-soft"
-            }`}
-          >
-            {l.done && <span aria-hidden>✓</span>}
-            {LAYER_META[l.type].label}
-          </button>
+          <div key={l.type} className="flex min-w-0 flex-1 items-center gap-1">
+            {i > 0 && (
+              <span className="shrink-0 text-ink-soft" aria-hidden>
+                ›
+              </span>
+            )}
+            <button
+              role="tab"
+              aria-selected={on}
+              onClick={() => onPick(l.type)}
+              className={`relative flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center rounded-xl border-2 px-1 py-1 text-xs font-bold transition-colors ${
+                on
+                  ? `${s.border} ${s.bg} text-white`
+                  : l.done
+                    ? "border-good/30 bg-good/10 text-[#17784b]"
+                    : next
+                      ? "border-dashed border-ink/40 bg-card text-ink"
+                      : "border-line bg-card text-ink-soft"
+              }`}
+            >
+              <span className="text-[10px] font-extrabold opacity-80">{l.done ? "✓ done" : next ? "up next" : `part ${i + 1}`}</span>
+              <span className="truncate text-[13px]">{LAYER_META[l.type].label}</span>
+            </button>
+          </div>
         );
       })}
     </div>

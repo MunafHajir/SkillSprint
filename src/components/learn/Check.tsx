@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LAYER_META, type LayerType, type Question } from "@/content/types";
+import type { LayerType, Question } from "@/content/types";
 import { bestScore } from "@/lib/progress/derive";
 import { progressActions, useProgress } from "@/lib/progress/store";
 import { layerStyles } from "./layerStyles";
@@ -64,7 +64,7 @@ export function Check({ layerKey, type, questions }: { layerKey: string; type: L
       {open && (
         <div>
           <p className="mt-2 text-sm text-ink-soft">
-            {TITLES[type].hint} Counts toward your {LAYER_META[type].label} growth.
+            {TITLES[type].hint} Your best score counts toward your growth.
           </p>
           <ol className="mt-4 space-y-5">
             {questions.map((q, qi) => (

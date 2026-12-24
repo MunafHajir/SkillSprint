@@ -3,9 +3,9 @@ import { categories } from "@/content/categories";
 import { ContinueCard } from "@/components/site/ContinueCard";
 
 const LAYERS = [
-  { icon: "📖", name: "Knowledge", color: "text-knowledge", bg: "bg-knowledge-soft", text: "A clear explanation of what it is and why it matters." },
-  { icon: "🎬", name: "Concept", color: "text-concept", bg: "bg-concept-soft", text: "An animated story you can step through and play with." },
-  { icon: "🛠️", name: "Skill", color: "text-skill", bg: "bg-skill-soft", text: "A hands-on lab you run on your own machine." },
+  { icon: "📖", name: "Understand", color: "text-knowledge", bg: "bg-knowledge-soft", text: "A clear explanation of what it is and why it matters." },
+  { icon: "🎬", name: "Visualize", color: "text-concept", bg: "bg-concept-soft", text: "An animated story you can step through and play with." },
+  { icon: "🛠️", name: "Practice", color: "text-skill", bg: "bg-skill-soft", text: "A hands-on lab you run on your own machine." },
 ];
 
 export default function Home() {

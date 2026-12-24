@@ -36,7 +36,7 @@ function StatsCard() {
       <div className="flex items-center justify-between text-sm font-bold">
         <span
           className={`flex items-center gap-1.5 ${streak.current ? "text-[#c25a14]" : "text-ink-soft"}`}
-          title={streak.learnedToday ? "You learned today" : "Complete a layer today to keep your streak"}
+          title={streak.learnedToday ? "You learned today" : "Complete a part today to keep your streak"}
         >
           <FlameIcon width={16} height={16} className={streak.current ? "text-[#ff7a2f]" : "text-line"} />
           {streak.current}-day streak

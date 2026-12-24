@@ -168,17 +168,17 @@ export function badges(categories: Category[], p: ProgressData, now = new Date()
     return {
       id: `stage-${s.number}`,
       title: `Stage Clear: ${s.title}`,
-      description: `Complete every layer in Stage ${s.number}.`,
+      description: `Complete every part of Stage ${s.number}.`,
       icon: "🏁",
       earned: inStage.length > 0 && inStage.every(done),
     };
   });
 
   return [
-    { id: "first-step", title: "First Step", description: "Complete your first layer.", icon: "👣", earned: doneLayers.length >= 1 },
+    { id: "first-step", title: "First Step", description: "Complete your first part.", icon: "👣", earned: doneLayers.length >= 1 },
     ...stageBadges,
-    { id: "hands-dirty", title: "Hands Dirty", description: "Complete your first Skill lab.", icon: "🛠️", earned: doneLayers.some((l) => l.type === "skill") },
-    { id: "visual-thinker", title: "Visual Thinker", description: "Complete 10 Concept layers.", icon: "👀", earned: doneLayers.filter((l) => l.type === "concept").length >= 10 },
+    { id: "hands-dirty", title: "Hands Dirty", description: "Complete your first Practice lab.", icon: "🛠️", earned: doneLayers.some((l) => l.type === "skill") },
+    { id: "visual-thinker", title: "Visual Thinker", description: "Complete 10 Visualize steps.", icon: "👀", earned: doneLayers.filter((l) => l.type === "concept").length >= 10 },
     { id: "on-fire", title: "On Fire", description: "Reach a 7-day streak.", icon: "🔥", earned: longest >= 7 },
     { id: "unstoppable", title: "Unstoppable", description: "Reach a 30-day streak.", icon: "⚡", earned: longest >= 30 },
     { id: "perfectionist", title: "Perfectionist", description: "Score 100% on 5 checks.", icon: "💯", earned: perfectChecks >= 5 },

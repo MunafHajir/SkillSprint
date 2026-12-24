@@ -155,7 +155,7 @@ export function Dashboard() {
                 ))}
               </div>
               <p className="mt-2">
-                {streak.learnedToday ? "You learned today." : `Complete a layer today to ${streak.current ? "keep" : "start"} it.`} Best: {streak.longest}
+                {streak.learnedToday ? "You learned today." : `Complete a part today to ${streak.current ? "keep" : "start"} it.`} Best: {streak.longest}
               </p>
             </>
           }
@@ -182,11 +182,11 @@ export function Dashboard() {
               <>
                 <Bar pct={(data.stage.done / data.stage.total) * 100} className="bg-good" />
                 <p className="mt-2">
-                  {data.stage.done} of {data.stage.total} layers in Stage {next.topic.stage}
+                  {data.stage.done} of {data.stage.total} parts in Stage {next.topic.stage}
                 </p>
               </>
             ) : (
-              `${data.done} of ${data.layers.length} layers complete`
+              `${data.done} of ${data.layers.length} parts complete`
             )
           }
         >
@@ -214,7 +214,7 @@ export function Dashboard() {
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-sm text-ink-soft">Finish a layer or take a check and it shows up here.</p>
+            <p className="mt-3 text-sm text-ink-soft">Finish a part or take a check and it shows up here.</p>
           )}
         </section>
 
@@ -254,7 +254,7 @@ export function Dashboard() {
             ))}
           </div>
         ) : (
-          <p className="mt-2 text-sm text-ink-soft">Your first badge comes with your first finished layer.</p>
+          <p className="mt-2 text-sm text-ink-soft">Your first badge comes with your first finished part.</p>
         )}
         {locked.length > 0 && (
           <div className="mt-4">

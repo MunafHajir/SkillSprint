@@ -82,9 +82,9 @@ export function Roadmap({ category }: { category: string }) {
                 {anyBuilt && (
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${clear ? "bg-good text-white" : "bg-[#efeae1] text-ink-soft"}`}
-                    title={`Stage Clear badge: ${sd.done} of ${sd.total} layers`}
+                    title={`Stage Clear badge: ${sd.done} of ${sd.total} parts`}
                   >
-                    {clear ? "🏁 Stage clear" : `🏁 ${sd.done}/${sd.total} layers`}
+                    {clear ? "🏁 Stage clear" : `🏁 ${sd.done}/${sd.total} parts`}
                   </span>
                 )}
               </div>

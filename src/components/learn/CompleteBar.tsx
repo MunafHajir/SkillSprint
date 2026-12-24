@@ -123,7 +123,7 @@ export function CompleteBar({
         <span className="tabular-nums">+{shown} XP</span>
       </p>
       <p className="mt-0.5 text-sm text-ink">
-        {doneCount} of {total} layers in this topic done
+        {doneCount} of {total} parts of this topic done
         {celebrating && " · streak kept"}
       </p>
       {!celebrating && <p className="mt-0.5 text-xs text-ink-soft">A better check score raises the XP (up to +50%).</p>}

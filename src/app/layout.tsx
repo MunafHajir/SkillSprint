@@ -8,7 +8,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: { default: "SkillSprint: learn tech by seeing it", template: "%s · SkillSprint" },
   description:
-    "Learn system design and more through explanations, animated visualizations and hands-on labs. Track your Knowledge, Concept and Skill growth.",
+    "Learn system design and more through explanations, animated visualizations and hands-on labs. Track how well you understand, visualize and practice each idea.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
