@@ -14,6 +14,7 @@ import { reverseProxyGateway } from "./system-design/reverse-proxy-gateway";
 import { sqlVsNosql } from "./system-design/sql-vs-nosql";
 import { indexes } from "./system-design/indexes";
 import { transactions } from "./system-design/transactions";
+import { replication } from "./system-design/replication";
 
 /**
  * Built topic content, keyed `${category}/${topic}`.
@@ -35,6 +36,7 @@ export const topicContent: Record<string, TopicContent> = {
   "system-design/sql-vs-nosql": sqlVsNosql,
   "system-design/indexes": indexes,
   "system-design/transactions": transactions,
+  "system-design/replication": replication,
 };
 
 export const isTopicBuilt = (category: string, topic: string) => `${category}/${topic}` in topicContent;

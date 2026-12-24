@@ -1,0 +1,55 @@
+## Don't keep your only copy on one machine
+
+Snip's photos and users live in one database server. If its disk dies, the data is gone. If it's overloaded, every
+page is slow. **Replication** keeps **copies** of the same data on several database servers, called **replicas**.
+
+That buys you two things:
+
+- **Safety**: lose a machine, keep the data.
+- **Read capacity**: most apps read far more than they write, and every replica can answer reads.
+
+## Leader and followers
+
+The most common setup is **leader–follower** (also called primary–replica):
+
+1. **All writes go to the leader.**
+2. The leader records each change and **sends it to the followers**, which apply it in the same order.
+3. **Reads can go to any replica.** Followers that serve reads are often called **read replicas**.
+
+Add followers and you add read capacity. Writes still have one home, which keeps them simple and ordered.
+
+## Replication lag
+
+Copying takes time, usually milliseconds, sometimes seconds under heavy load. Until a follower catches up, it serves
+**old data**. That gap is **replication lag**.
+
+The classic bug: Mo posts a photo (written to the leader), the page reloads, the feed is read from a follower that
+hasn't received it yet, and **Mo's own photo is missing**. Fixes:
+
+- **Read your own writes**: for a short time after a user writes, send *that user's* reads to the leader.
+- Route reads that must be fresh (checkout, settings) to the leader; let feeds and search tolerate a little lag.
+
+## Sync vs async
+
+When does the leader tell the user "saved"?
+
+| | Leader says "saved"… | Good | Bad |
+|---|---|---|---|
+| **Asynchronous** | right after writing locally | fast writes | a crash can lose the last writes that hadn't been copied yet |
+| **Synchronous** | after a follower confirms it has the change too | no loss if the leader dies | every write waits for the slowest confirming follower |
+
+Many systems use **semi-synchronous**: wait for **one** follower, let the rest catch up asynchronously.
+
+## When the leader dies: failover
+
+If the leader crashes, a follower is **promoted** to be the new leader, and writes go there. This is **failover**. It
+can be automatic (tools watch the leader's heartbeat) or manual.
+
+Failover is where things get tricky: with async replication the new leader may be missing the last few writes, and if
+the old leader comes back still thinking it's in charge, you can get two leaders accepting writes (**split brain**).
+Managed databases (RDS, Cloud SQL, …) handle most of this for you, but it's why "we have a replica" isn't the same as
+"we've tested failover".
+
+> Other designs exist: **multi-leader** (several replicas accept writes, e.g. one per region) and **leaderless**
+> (clients write to several replicas at once, as in Cassandra or DynamoDB). Both trade simplicity for availability and
+> need a way to resolve conflicting writes.
