@@ -1,0 +1,51 @@
+## Finding one row in a million
+
+Snip's `users` table has a million rows. Someone logs in with `maya@snip.app`, so the database runs:
+
+```sql
+SELECT * FROM users WHERE email = 'maya@snip.app';
+```
+
+Without help, the database has only one option: read **every row** and check its email. That's a **full table
+scan**. Twice the rows means twice the work, so the query gets slower as Snip grows.
+
+## An index is a sorted shortcut
+
+Think of the index at the back of a book. Instead of reading every page to find "replication", you look it up in a
+short sorted list that tells you the page number.
+
+A database **index** is the same idea: a separate, **sorted** structure holding the values of one column (here,
+`email`) and where each row lives. Most databases use a **B-tree**: a wide, shallow tree. Each step down picks one of
+hundreds of branches, so even huge tables need only a few steps:
+
+| Rows | Full scan reads | B-tree steps (about) |
+|---|---|---|
+| 10,000 | 10,000 rows | 2 |
+| 1,000,000 | 1,000,000 rows | 3 |
+| 100,000,000 | 100,000,000 rows | 4 |
+
+That's the magic: the scan grows with the table, the index barely grows at all.
+
+The primary key (`id`) almost always has an index automatically. Other columns don't until you create one:
+
+```sql
+CREATE INDEX idx_users_email ON users (email);
+```
+
+## Indexes aren't free
+
+- **Every write updates every index.** Inserting a user now writes the table **and** the email index. Five indexes
+  means six writes.
+- **They take space.** An index is a copy of that column, kept sorted.
+- **An index only helps queries on its own columns.** The email index does nothing for `WHERE city = 'Lima'`.
+
+So index the columns you actually **search, join or sort by** often, not every column "just in case".
+
+## A few practical rules
+
+- **Composite indexes** cover several columns, e.g. `(city, created_at)`. They work left to right: they help
+  `WHERE city = ?` and `WHERE city = ? AND created_at > ?`, but not `WHERE created_at > ?` alone.
+- **Selective columns benefit most.** An index on `email` (almost every value different) is gold. One on a yes/no
+  column narrows things down very little.
+- **Ask the database what it does.** `EXPLAIN` (or `EXPLAIN QUERY PLAN` in SQLite) shows whether a query scans the
+  table or uses an index. It's the first thing to check when a query is slow.

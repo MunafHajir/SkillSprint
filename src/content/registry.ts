@@ -12,6 +12,7 @@ import { cdns } from "./system-design/cdns";
 import { statelessSessions } from "./system-design/stateless-sessions";
 import { reverseProxyGateway } from "./system-design/reverse-proxy-gateway";
 import { sqlVsNosql } from "./system-design/sql-vs-nosql";
+import { indexes } from "./system-design/indexes";
 
 /**
  * Built topic content, keyed `${category}/${topic}`.
@@ -31,6 +32,7 @@ export const topicContent: Record<string, TopicContent> = {
   "system-design/stateless-sessions": statelessSessions,
   "system-design/reverse-proxy-gateway": reverseProxyGateway,
   "system-design/sql-vs-nosql": sqlVsNosql,
+  "system-design/indexes": indexes,
 };
 
 export const isTopicBuilt = (category: string, topic: string) => `${category}/${topic}` in topicContent;
