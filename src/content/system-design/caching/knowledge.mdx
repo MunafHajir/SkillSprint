@@ -1,0 +1,54 @@
+## Don't do the same work twice
+
+Most apps answer the same questions over and over: the same product page, the same user profile, the same top-10
+list. Asking the database every time is slow and wastes its capacity.
+
+A **cache** is a small, fast store (usually in memory) that keeps answers you've already worked out, so you can hand
+them out again without redoing the work.
+
+## Hit or miss
+
+Every time the app needs something, it checks the cache first:
+
+- **Hit**: the answer is in the cache. Return it, in about a millisecond.
+- **Miss**: it isn't. Ask the database (slow), give the answer to the user, **and save it in the cache** for next time.
+
+This pattern is called **cache-aside**, and it's the most common one. The **hit rate** (share of requests that are
+hits) tells you how well the cache works. 90% means the database only sees 1 in 10 requests.
+
+Caches work so well because requests are rarely spread evenly: a few popular items get most of the traffic, so even a
+small cache can catch most requests.
+
+## When the cache is full: eviction
+
+Memory is limited. When the cache is full and a new answer arrives, something has to go. The usual rule is **LRU**
+(least recently used): throw out the item nobody has asked for in the longest time. Popular items keep getting used,
+so they stay.
+
+## The hard part: stale data
+
+A cached answer is a **copy**. When the real data changes, the copy is out of date (**stale**) until it's replaced.
+Two ways to deal with that:
+
+| Approach | How it works | Trade-off |
+|---|---|---|
+| **TTL** (time to live) | every cached answer expires after, say, 60 s | simple, but users can see old data for up to the TTL |
+| **Invalidation** | when data changes, delete it from the cache | always fresh, but every place that changes data must remember to do it |
+
+Most systems use both: invalidate when you can, and a TTL as a safety net.
+
+> There's an old joke: the two hardest things in computer science are cache invalidation, naming things, and
+> off-by-one errors.
+
+## Caches are everywhere
+
+| Where | What it caches |
+|---|---|
+| Your browser | images, scripts, whole pages |
+| A **CDN** (next topic) | your site's files, close to users |
+| Your app's memory | recent answers (like the lab) |
+| A shared cache like **Redis** or **Memcached** | answers shared by all your app servers |
+| The database itself | recently read data in memory |
+
+A shared cache like Redis is what you use when you've scaled out: every app server sees the same cache, and the cache
+survives app restarts.
