@@ -1,0 +1,59 @@
+## Two people, one seat
+
+Snip is hosting a meetup with one seat left. Ana and Raj tap "Buy" at the same moment. Each request does the obvious
+thing:
+
+1. **Read** `seats_left` → 1
+2. Charge the card (takes a moment)
+3. **Write** `seats_left = 0` and create a ticket
+
+Both read 1 before either writes 0. Both get a ticket. The database says 0 seats left, but **two tickets were sold
+for one seat**. This is a **race condition** (here, a *lost update*): the result depends on the exact timing of two
+requests that overlap.
+
+It rarely happens in testing, because you're the only user. It happens all the time in production, especially in a
+rush like a ticket sale.
+
+## Transactions: all or nothing
+
+A **transaction** groups several reads and writes into one unit:
+
+```sql
+BEGIN;
+  UPDATE events SET seats_left = seats_left - 1 WHERE id = 1;
+  INSERT INTO tickets (event_id, buyer) VALUES (1, 'Ana');
+COMMIT;   -- or ROLLBACK; to undo everything
+```
+
+Relational databases promise four things for transactions, known as **ACID**:
+
+| Letter | Means | In the example |
+|---|---|---|
+| **A**tomic | all of it happens, or none of it | never a seat taken without a ticket created |
+| **C**onsistent | rules (constraints) always hold | `seats_left` can be forced never to go below 0 |
+| **I**solated | concurrent transactions don't see each other's half-done work | Raj doesn't see Ana's change before she commits |
+| **D**urable | once committed, it survives a crash | a sold ticket stays sold after a restart |
+
+## Fixing the race
+
+Wrapping the steps in `BEGIN`…`COMMIT` alone isn't always enough: under the default isolation level of most databases,
+both transactions can still read 1. Common fixes:
+
+- **Check and change in one statement.** `UPDATE events SET seats_left = seats_left - 1 WHERE id = 1 AND seats_left > 0`
+  then check how many rows changed. 1 means you got the seat; 0 means sold out. Simple, fast, and often all you need.
+- **Lock the row.** `SELECT ... FOR UPDATE` inside a transaction makes other buyers **wait** until you commit. Then
+  they read the real value. Correct, but waiting costs time, so keep these transactions short.
+- **Optimistic concurrency.** Store a `version` number; update only `WHERE version = 7`. If someone else changed it
+  first, your update touches 0 rows and you retry. Great when conflicts are rare.
+- **Constraints.** A `UNIQUE` or `CHECK` rule in the database refuses impossible data no matter how the app misbehaves.
+
+## Isolation levels
+
+Databases let you choose how strictly transactions are kept apart. Stricter is safer but slower:
+
+- **Read committed** (default in PostgreSQL): you never see uncommitted data, but two reads can return different values.
+- **Repeatable read**: rows you've read don't change under you during the transaction.
+- **Serializable**: the result is as if transactions ran one at a time. The database may abort one, and you retry.
+
+> Rule of thumb: keep transactions short, never wait for a user or a slow outside call while holding a lock, and use
+> the database (atomic updates, constraints) to guarantee the rules that matter.
