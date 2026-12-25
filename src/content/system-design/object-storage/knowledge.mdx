@@ -1,0 +1,49 @@
+## Where do the photos actually go?
+
+Snip's database stores *about* each photo: who posted it, the caption, when. But the photo itself is a few megabytes of
+JPEG. Where should those bytes live?
+
+- **On the app server's disk?** That breaks [stateless servers](/learn/system-design/stateless-sessions): the photo
+  exists on server 1, the next request lands on server 2, and the image is missing. The disk fills up, and if the server
+  dies, the photos die with it.
+- **Inside the database?** Possible, but databases are built for small rows and fast queries. Big files bloat
+  backups, replication and memory, and they're expensive to store there.
+
+The standard answer is **object storage**: Amazon S3, Google Cloud Storage, Azure Blob Storage, Cloudflare R2,
+MinIO and others.
+
+## What object storage is
+
+- You create a **bucket** (say `snip-photos`) and put **objects** in it. Each object is a file plus a little metadata,
+  stored under a **key**, such as `photos/mo/7.jpg`.
+- You talk to it over **HTTP**: `PUT` an object, `GET` it, `DELETE` it. No disks to manage, no folders to create (the
+  slashes in keys are just part of the name).
+- It scales to practically unlimited size and is cheap per gigabyte.
+- It's built to be **durable**: each object is stored as several copies (or erasure-coded pieces) across separate
+  devices and data centres. Amazon designs S3 Standard for 99.999999999% ("eleven nines") durability.
+
+The database keeps the **key**: `photo 7 → photos/mo/7.jpg`. Any app server can find the file.
+
+## Don't push big files through your servers
+
+The naive upload sends the 8 MB photo to the app server, which then sends it on to the bucket. Your app servers spend
+their time and bandwidth moving bytes they never look at.
+
+Better: **direct upload with a pre-signed URL**.
+
+1. The app asks Snip's server: "I want to upload a photo."
+2. The server checks the user is allowed, then creates a **pre-signed URL**: a link that allows *one* upload to *one*
+   key for a few minutes, signed with the server's credentials.
+3. The browser uploads the file **straight to the bucket** with that URL.
+4. The browser tells the server "done", and the server saves the key in the database.
+
+The server only handles tiny requests. Downloads work the same way: private photos get short-lived signed download
+links; public ones can be served from a **[CDN](/learn/system-design/cdns)** in front of the bucket, so viewers download
+from an edge server near them.
+
+## Handy extras
+
+- **Versioning** keeps old versions when an object is overwritten or deleted, which saves you from mistakes.
+- **Lifecycle rules** move old, rarely viewed files to cheaper storage classes, or delete them after a while.
+- **Objects are replaced, not edited.** To change a photo you upload a new version. Many apps use a new key for every
+  version (`7-v2.jpg`) so caches never serve a stale file.

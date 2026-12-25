@@ -19,6 +19,7 @@ import { sharding } from "./system-design/sharding";
 import { consistentHashing } from "./system-design/consistent-hashing";
 import { capTheorem } from "./system-design/cap-theorem";
 import { uniqueIds } from "./system-design/unique-ids";
+import { objectStorage } from "./system-design/object-storage";
 
 /**
  * Built topic content, keyed `${category}/${topic}`.
@@ -45,6 +46,7 @@ export const topicContent: Record<string, TopicContent> = {
   "system-design/consistent-hashing": consistentHashing,
   "system-design/cap-theorem": capTheorem,
   "system-design/unique-ids": uniqueIds,
+  "system-design/object-storage": objectStorage,
 };
 
 export const isTopicBuilt = (category: string, topic: string) => `${category}/${topic}` in topicContent;
