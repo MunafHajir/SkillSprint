@@ -150,13 +150,11 @@ built our own way (details in `docs/ROADMAP-RESEARCH.md` §3b).
 Accounts / sign-in, backend & cross-device sync, payments, admin/CMS, SCORM/LTI, streak freezes,
 categories other than System Design.
 
-## 8. Build plan (updated 2026-12-24)
+## 8. Build plan (updated 2026-12-25)
 
 1. ✅ App changes: dashboard as start page, Dashboard · Learn menu, other categories hidden, welcome card, table fix.
-2. ✅ Stage 1 and the first 5 topics of Stage 2 are built.
-3. **Next: case-study prototype**: the Case Studies page plus **Stripe: how a payment never charges twice**, so the
-   story format can be reviewed and adjusted before more are made.
-4. Then roadmap content in stage order: finish Stage 2 (stateless sessions, reverse proxies), then Stages 3 → 7.
-   One commit per topic. Each case study is added once the roadmap topics it uses exist.
-5. After each stage: screenshots and a **review pause** before the next stage.
-6. Later: Next.js 16 upgrade (after content). Hosting / deploy: not planned yet. The owner pushes to git.
+2. ✅ All 40 roadmap topics, Stages 1–7 (one commit per topic; every lab run before its questions were written).
+3. ✅ Case studies v1 set (6): Stripe, WhatsApp, YouTube, Uber, Instagram, flash-sale ticketing. Facts checked
+   against public sources; where a company hasn't published a detail, the story says so.
+4. Later: case studies Netflix, Google Docs, Discord, Amazon cart.
+5. Later: Next.js 16 upgrade. Hosting / deploy: not planned yet. The owner pushes to git.
