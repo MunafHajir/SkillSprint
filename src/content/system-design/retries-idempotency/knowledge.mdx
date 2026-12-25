@@ -1,0 +1,52 @@
+## Every network call can fail in three ways
+
+When Snip's feed service calls the photo service (or the app calls Snip, or Snip calls a payment API), the call can:
+
+1. **succeed**,
+2. **fail clearly**, with an error, or
+3. **hang**, with no answer at all.
+
+The third is the dangerous one. Without a limit, a caller can wait forever, holding a thread, a connection and the
+user's patience. When a dependency gets slow, waiting callers pile up until the *caller* runs out of resources too. One
+slow service takes down the services that depend on it.
+
+## Timeouts: decide how long you'll wait
+
+Every network call needs a **timeout**: "if there's no answer in 800 ms, give up". Pick it from real numbers: a bit
+above the dependency's normal slowest responses (its p99), and well below what the user will tolerate.
+
+A timeout turns a hang into a clear failure you can handle: show a fallback, try again, or report an error.
+
+## Retries: try again, carefully
+
+Many failures are brief (a restarting server, a dropped packet), so retrying often works. But careless retries cause
+two big problems.
+
+**1. Retry storms.** If a service is struggling and every client instantly retries 3 times, its load jumps up to 4×,
+exactly when it can least handle it. It may stay overloaded long after the original problem is gone. So:
+
+- **Back off exponentially**: wait 0.3 s, then 0.6 s, then 1.2 s…
+- **Add jitter** (randomness), so thousands of clients don't retry at the same instant.
+- **Cap the attempts** (say 3), and only retry errors that might be temporary (timeouts, 503), never "400 bad request".
+- **Keep a retry budget**: allow retries to add only a small share of extra traffic (say 10–20%). Without one, even
+  well-spaced retries can multiply load and keep a recovering service drowning.
+
+**2. Doing things twice.** A timeout doesn't tell you whether the work happened. The server may have charged the card
+and only the answer got lost. Retry that blindly and you charge twice.
+
+## Idempotency: safe to repeat
+
+An operation is **idempotent** if doing it twice has the same effect as doing it once. Reads are idempotent.
+"Set the caption to Sunset" is idempotent. "Charge ₹250" and "send a message" are not.
+
+To make them safe, the client sends an **idempotency key**: a unique ID created **once per operation** and sent with
+every attempt. The server remembers each key and its result:
+
+- a new key → do the work, save the result under the key;
+- a key it's already finished → return the saved result, don't do the work again;
+- a key still in progress → answer "busy, try again later" (often 409).
+
+See the full story in the [Stripe case study](/case-studies/stripe-idempotency).
+
+> Rule of thumb: every remote call gets a timeout; retries get backoff, jitter and a cap; anything that changes data
+> and might be retried gets an idempotency key.
