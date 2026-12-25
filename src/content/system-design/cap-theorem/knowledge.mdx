@@ -1,0 +1,53 @@
+## When the network breaks
+
+Snip now keeps a copy of its data in two regions, **Mumbai** and **Frankfurt**, so users everywhere get fast pages and
+one region can fail without taking Snip down. The two copies stay in sync over the network.
+
+Networks between data centres are reliable, but not perfectly: cables get cut, routers misbehave, links get congested.
+When the two regions **can't talk** but both are still running, that's a **network partition**. And then every write
+forces a choice.
+
+Ana in Frankfurt edits a caption. Frankfurt can't reach Mumbai. Should Frankfurt:
+
+- **refuse** the edit (and maybe reads too) until it can coordinate with Mumbai, so nobody ever sees conflicting data?
+  That's choosing **consistency**.
+- **accept** it locally, keep serving everyone, and sort out the differences later? That's choosing **availability**.
+
+## The CAP theorem
+
+The **CAP theorem** says that during a network **P**artition, a replicated system must give up either:
+
+- **C**onsistency: every read sees the latest write, as if there were one copy, or
+- **A**vailability: every request to a working node gets a (non-error) answer.
+
+You don't get to "pick two out of three" in general: partitions *will* happen, so the real choice is **C or A when they
+do**.
+
+| Choice | During a partition | Typical systems |
+|---|---|---|
+| **CP** | the cut-off side returns errors or waits; data never conflicts | most relational databases with a single leader, etcd, ZooKeeper, Spanner |
+| **AP** | both sides keep accepting writes; copies diverge and are reconciled later | Cassandra, DynamoDB (default settings), DNS, shopping carts |
+
+## Even without a partition: PACELC
+
+CAP only talks about failures. The **PACELC** extension adds the everyday trade-off: **E**lse (no partition), choose
+**L**atency or **C**onsistency. Keeping two regions perfectly in step means every write waits for a cross-region round
+trip (often 100+ ms). Answering locally is fast but means the other region is briefly behind.
+
+## Consistency models, briefly
+
+- **Strong (linearizable)**: everyone sees one up-to-date copy. Simplest to reason about, slowest across regions.
+- **Eventual**: if writes stop, all copies *eventually* agree. Fast and available, but reads can be stale for a while.
+- In between: **read-your-own-writes** (see [Replication](/learn/system-design/replication)), **monotonic reads** (never
+  go back in time), **causal** (if you saw a comment, you also see the post it replies to).
+
+## Reconciling diverged copies
+
+AP systems need a rule for conflicting writes:
+
+- **Last write wins** (by timestamp): simple, but the "losing" write silently disappears.
+- **Merge**: data types that combine naturally (counters, sets, *CRDTs*) can absorb both sides.
+- **Ask the app or the user**: keep both versions and resolve them (like a document editor showing a conflict).
+
+> The practical question isn't "is my database CP or AP?" but "for **this** piece of data, what's worse: an error, or
+> a briefly wrong answer?" A bank balance wants C. A like counter or a shopping cart is happy with A.
