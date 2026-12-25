@@ -1,0 +1,42 @@
+## Every photo needs a name
+
+Every row needs an ID: photo 1234, user 77. With one database, that's easy: an **auto-increment** column hands out 1,
+2, 3… and never repeats.
+
+Then Snip [shards](/learn/system-design/sharding) its photos across several databases, and photos get created on many
+app servers at once. If each shard keeps its own counter, shard 1 and shard 2 **both** create photo 1001. Two photos,
+one ID: links point to the wrong photo, caches serve the wrong image, merges break.
+
+## The options
+
+| Approach | How | Good | Bad |
+|---|---|---|---|
+| **Central counter** ("ticket server") | one service hands out the next number | short, sequential IDs | every create waits for it; it's a bottleneck and a single point of failure |
+| **Counter ranges** | each server grabs a block (1–1000, 1001–2000…) from the central counter | far fewer trips | IDs only roughly ordered; unused blocks are wasted |
+| **UUID** (v4) | 128 random bits | no coordination at all; collisions are practically impossible | long (36 characters), and random order scatters inserts across a B-tree index |
+| **Snowflake-style** | pack **time + machine number + sequence** into 64 bits | unique, compact, roughly sortable by time, no coordination per ID | needs unique machine numbers and reasonably synced clocks |
+
+## How a Snowflake ID works
+
+Twitter's Snowflake (2010) popularised packing three parts into one 64-bit number:
+
+```text
+| 41 bits: milliseconds since a chosen start date | 10 bits: machine ID | 12 bits: sequence |
+```
+
+- **Time** first, so IDs from later moments are bigger numbers: sort by ID and you've (roughly) sorted by creation time.
+- **Machine ID** (1,024 possible) keeps two machines from ever producing the same number.
+- **Sequence** counts IDs created by one machine within the same millisecond, up to 4,096.
+
+IDs from *different* machines in the same millisecond aren't in strict order, which is why it's called **roughly**
+time-ordered (*k-sortable*). For feeds and pagination, that's plenty.
+
+## Choosing
+
+- **One database?** Keep the auto-increment.
+- **Many writers, need short sortable IDs?** Snowflake-style (Instagram, Discord and others use variations).
+- **Need IDs before talking to any server** (offline apps, IDs made in the browser)? **UUIDs**. The newer **UUID v7**
+  puts a timestamp first too, giving UUIDs that sort by time and play nicer with indexes.
+
+> Watch out for exposing sequential IDs publicly: `/photos/1001`, `/photos/1002` lets anyone count your photos or
+> scrape them in order.
