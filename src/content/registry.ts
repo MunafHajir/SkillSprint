@@ -21,6 +21,7 @@ import { capTheorem } from "./system-design/cap-theorem";
 import { uniqueIds } from "./system-design/unique-ids";
 import { objectStorage } from "./system-design/object-storage";
 import { apiStyles } from "./system-design/api-styles";
+import { monolithVsMicroservices } from "./system-design/monolith-vs-microservices";
 
 /**
  * Built topic content, keyed `${category}/${topic}`.
@@ -49,6 +50,7 @@ export const topicContent: Record<string, TopicContent> = {
   "system-design/unique-ids": uniqueIds,
   "system-design/object-storage": objectStorage,
   "system-design/api-styles": apiStyles,
+  "system-design/monolith-vs-microservices": monolithVsMicroservices,
 };
 
 export const isTopicBuilt = (category: string, topic: string) => `${category}/${topic}` in topicContent;

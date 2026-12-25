@@ -1,0 +1,40 @@
+## One app, or many?
+
+Today Snip is a **monolith**: one codebase, built and deployed as one program. Inside it are modules for users,
+photos, the feed and payments. They call each other with ordinary function calls and share one database.
+
+As Snip grows (more features, more engineers, more traffic), teams start asking whether it should be split into
+**microservices**: separate programs for users, photos, feed and payments, each deployed on its own, owning its own
+data, and talking to the others over the network (REST, gRPC or messages).
+
+## What microservices buy you
+
+- **Independent deploys.** The payments team ships a fix without rebuilding, retesting and redeploying everything else.
+- **Failure isolation.** A memory leak in the photo service crashes the photo service, not the whole site. The feed can
+  show "photos unavailable" while everything else keeps working.
+- **Independent scaling.** If the feed is the busy part, run ten copies of the feed service, not ten copies of
+  everything.
+- **Team autonomy.** Each team owns a service end to end and can choose its tools.
+
+## What they cost you
+
+- **Every call is now a network call.** Slower than a function call, and it can fail, time out or arrive twice. You
+  suddenly need [timeouts, retries and idempotency](/learn/system-design/retries-idempotency), plus service discovery.
+- **Data is split.** No more one transaction across users and payments. Keeping data consistent across services takes
+  careful design (events, sagas, eventual consistency).
+- **Much more operations.** Many deploy pipelines, many dashboards, distributed tracing to follow one request, versioned
+  APIs between teams.
+- **Harder debugging and local development.** "It works on my machine" now involves twelve services.
+
+## So which?
+
+For most products, and almost every new one, **start with a well-structured monolith**: clear modules, clean
+boundaries between them, one deploy. It's faster to build, easier to change and cheap to run. Many very large companies
+run big monoliths successfully.
+
+Split out a service when you have a **concrete reason**: one part needs to scale very differently, one team keeps
+blocking the others, or one component's failures must never take down the rest. Splitting along well-defined module
+boundaries is much easier than untangling spaghetti, so the clean modules are worth having either way.
+
+> A common trap is the **distributed monolith**: services that must all be deployed together and call each other in
+> long synchronous chains. You pay all the costs of microservices and get none of the benefits.
