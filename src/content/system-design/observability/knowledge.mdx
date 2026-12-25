@@ -1,0 +1,52 @@
+## "Snip is slow sometimes"
+
+Mo complains that the feed is sometimes slow. Snip is now a gateway, a few services, a cache, a database and a queue.
+Which part is slow? For whom? Since when? Without the right data you're guessing, and guessing at 3 a.m. during an
+incident is how outages get longer.
+
+**Observability** is how well you can answer new questions about what your system is doing, from the outside, using the
+data it emits. Three kinds of data do most of the work.
+
+## Metrics: numbers over time
+
+Cheap counters and measurements, collected every few seconds: requests per second, error rate, latency, CPU, queue
+length. Great for dashboards and **alerts**, and for spotting *that* something changed.
+
+Measure latency as **percentiles**, not averages:
+
+- **p50** (median): half of requests are faster than this.
+- **p95 / p99**: 95% / 99% are faster. The slowest 1 in 20 / 1 in 100 are slower.
+
+An average of 90 ms can hide a p99 of 900 ms: one request in a hundred waits ten times longer, and busy users hit that
+every session. Averages hide pain; tail percentiles show it.
+
+A good starting set per service is **RED**: **R**ate (requests per second), **E**rrors, **D**uration (latency
+percentiles).
+
+## Logs: what happened, in detail
+
+A log line per event, ideally **structured** (JSON) rather than free text, so you can search and filter:
+
+```json
+{"time":"12:01:07","service":"photos","requestId":"a3b905a2","path":"/photos?user=7","ms":808}
+```
+
+The crucial field is a **request ID** (or trace ID): created once where the request enters the system and passed along
+to every service it touches. Without it, you have thousands of lines from thousands of requests mixed together and no
+way to tell which ones belong to Mo's slow page.
+
+## Traces: one request's whole journey
+
+A **distributed trace** records each step (a **span**) a request takes through the system: when it started, how long
+it took, and which step called which. Drawn as a **waterfall**, it shows at a glance that the gateway took 850 ms
+because photos took 800 ms because one database query took 780 ms.
+
+**OpenTelemetry** is the common standard for producing metrics, logs and traces; tools like Grafana, Prometheus,
+Jaeger, Datadog and Honeycomb store and display them.
+
+## From data to action
+
+- **Alert on symptoms users feel** (error rate, p99 latency against your [SLO](/learn/system-design/availability-slos)),
+  not on every CPU spike. Every alert should need a human to act.
+- **Dashboards** for each service: rate, errors, duration, saturation.
+- **Use all three together**: a metric tells you *something* is wrong, a trace shows *where*, and logs explain *why*.
