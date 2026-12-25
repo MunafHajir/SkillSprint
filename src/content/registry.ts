@@ -38,6 +38,7 @@ import { urlShortener } from "./system-design/url-shortener";
 import { newsFeed } from "./system-design/news-feed";
 import { chatApp } from "./system-design/chat-app";
 import { ticketBooking } from "./system-design/ticket-booking";
+import { videoStreaming } from "./system-design/video-streaming";
 
 /**
  * Built topic content, keyed `${category}/${topic}`.
@@ -83,6 +84,7 @@ export const topicContent: Record<string, TopicContent> = {
   "system-design/news-feed": newsFeed,
   "system-design/chat-app": chatApp,
   "system-design/ticket-booking": ticketBooking,
+  "system-design/video-streaming": videoStreaming,
 };
 
 export const isTopicBuilt = (category: string, topic: string) => `${category}/${topic}` in topicContent;
