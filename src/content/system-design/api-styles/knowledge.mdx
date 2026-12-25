@@ -1,0 +1,68 @@
+## Programs asking programs for things
+
+Snip's app shows Mo's profile: name, avatar, and the latest three photos with their like counts. To get that, the app
+must ask Snip's servers through an **API** (application programming interface). How that conversation is shaped is the
+**API style**. Three are everywhere.
+
+## REST: resources and verbs
+
+REST treats everything as a **resource** with a URL, and uses HTTP verbs on it:
+
+```http
+GET    /users/7            → Mo's profile
+GET    /users/7/photos     → Mo's photos
+POST   /photos             → create a photo
+DELETE /photos/42          → delete one
+```
+
+Responses are usually JSON. REST is simple, works with every tool (browsers, curl, caches, CDNs), and is the default
+for public APIs.
+
+Its weak spots show on screens that need several resources:
+
+- **Under-fetching**: the profile screen needs `/users/7`, then `/users/7/photos`, then likes for each photo. That's
+  several **round trips**, and on a phone each one can cost 100 ms or more.
+- **Over-fetching**: `/users/7` returns every field (address, settings, …) when the screen needs two.
+
+A common fix is a dedicated endpoint for the screen (`GET /profile-screen/7`), often in a **backend for frontend**
+(BFF) layer.
+
+## GraphQL: ask for exactly what you need
+
+With GraphQL the client sends **one query describing the shape it wants**:
+
+```graphql
+{
+  user(id: 7) {
+    name
+    avatar
+    photos(last: 3) { url likes }
+  }
+}
+```
+
+One round trip, exactly those fields. Great for apps with many screens and frequently changing needs. The costs: the
+server must resolve arbitrary queries (watch for slow or abusive ones), HTTP caching is harder because everything is a
+`POST` to one URL, and you need a schema and tooling.
+
+## gRPC: fast, typed calls between services
+
+gRPC looks like calling a function on another machine: `GetProfile(user_id: 7)`. The request and response types are
+defined in a `.proto` file, and messages are sent in a compact **binary** format (Protocol Buffers) over HTTP/2.
+
+- Much smaller and faster to parse than JSON.
+- A strict contract: both sides are generated from the same schema, so mismatches are caught at build time.
+- Supports **streaming** in both directions.
+- Not browser-friendly without a proxy, and harder to poke at with curl.
+
+So gRPC shines **between your own services** inside the data centre.
+
+## Choosing
+
+| Style | Best for | Watch out for |
+|---|---|---|
+| **REST** | public APIs, simple CRUD, anything that benefits from HTTP caching | chatty screens, over-fetching |
+| **GraphQL** | apps and websites with many screens and changing data needs | expensive queries, caching |
+| **gRPC** | service-to-service calls, high volume, streaming | browser support, debugging |
+
+Many companies use all three: REST for partners, GraphQL for their own apps, gRPC inside.
