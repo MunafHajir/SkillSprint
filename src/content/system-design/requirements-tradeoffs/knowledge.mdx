@@ -1,0 +1,60 @@
+## Every design starts with a vague sentence
+
+*"Let's add stories to Snip."* That's how real projects (and design interviews) begin. Jumping straight to boxes and
+arrows is the most common mistake: you end up building the wrong thing, or the right thing at the wrong scale.
+
+The first job is turning the sentence into a **brief**: who it's for, what it must do, how well, and what it
+deliberately won't do.
+
+## Functional requirements: what it does
+
+The features, as actions users take:
+
+- Users can post a photo or short video as a story.
+- Followers see stories from people they follow, newest first.
+- Stories disappear after 24 hours.
+- The author can see who viewed their story.
+
+Keep it to the **core three to five**. Everything else goes on an explicit **out of scope** list (comments on stories?
+music? close friends?). Saying "not now" is a design decision.
+
+## Non-functional requirements: how well
+
+The qualities, **with numbers**:
+
+| Quality | Question to ask | Example answer |
+|---|---|---|
+| **Scale** | How many users, how much data? | 10M daily users, 2M stories a day |
+| **Latency** | How fast must it feel? | stories tray loads in under 200 ms (p99) |
+| **Availability** | How bad is downtime? | 99.9%; posting may degrade, viewing should not |
+| **Consistency** | Must everyone see the same thing instantly? | a few seconds' delay before followers see a new story is fine |
+| **Durability** | Can we lose data? | never lose a story before it expires |
+| **Cost / limits** | Budget, regions, regulations? | store media in one region; delete after 24 h |
+
+Numbers turn opinions into decisions. "Fast" can mean anything; "p99 under 200 ms" tells you whether you need a cache.
+
+## Ask before you assume
+
+Good clarifying questions:
+
+- Who are the users, and what's the single most important action?
+- How many of them, how often, and with what peaks?
+- What happens if it's slow? If it's down? If two people see different data for a few seconds?
+- Read-heavy or write-heavy? (Stories: written once, viewed many times.)
+
+If you can't ask (an interview, a spec with no owner), **state your assumptions** out loud and move on.
+
+## Everything is a trade-off
+
+There is no best design, only designs that fit the requirements. The recurring trade-offs from this roadmap:
+
+- **Consistency vs availability and latency** ([CAP](/learn/system-design/cap-theorem)): can the story tray be a few
+  seconds stale?
+- **Read speed vs write cost**: precompute each follower's tray (fast reads, costly writes) or build it on demand?
+- **Simplicity vs scale**: one database until it hurts, or [shards](/learn/system-design/sharding) from day one?
+- **Cost vs performance**: cache everything in memory, or accept slower cold reads?
+
+Write each choice down with its reason, so when requirements change, everyone can see which decisions need revisiting.
+
+> A brief fits on one page: goal, users, 3–5 functional requirements, NFRs with numbers, out of scope, key assumptions
+> and open questions. The design comes after, and should trace back to it.
