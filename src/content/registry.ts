@@ -34,6 +34,7 @@ import { backpressure } from "./system-design/backpressure";
 import { observability } from "./system-design/observability";
 import { requirementsTradeoffs } from "./system-design/requirements-tradeoffs";
 import { estimation } from "./system-design/estimation";
+import { urlShortener } from "./system-design/url-shortener";
 
 /**
  * Built topic content, keyed `${category}/${topic}`.
@@ -75,6 +76,7 @@ export const topicContent: Record<string, TopicContent> = {
   "system-design/observability": observability,
   "system-design/requirements-tradeoffs": requirementsTradeoffs,
   "system-design/estimation": estimation,
+  "system-design/url-shortener": urlShortener,
 };
 
 export const isTopicBuilt = (category: string, topic: string) => `${category}/${topic}` in topicContent;

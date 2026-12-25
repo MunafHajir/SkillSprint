@@ -151,7 +151,18 @@ function toNarrow(nodes: SceneNode[], frame: SceneFrame) {
  * Plays one story beat: packets hop between nodes on a timeline, notes and table rows
  * appear on cue. `playKey` restarts it. With reduced motion it shows the end state.
  */
-export function ArchScene({ nodes, frame, playKey }: { nodes: SceneNode[]; frame: SceneFrame; playKey: string | number }) {
+export function ArchScene({
+  nodes,
+  frame,
+  playKey,
+  links,
+}: {
+  nodes: SceneNode[];
+  frame: SceneFrame;
+  playKey: string | number;
+  /** which nodes are wired together; defaults to each node and the next */
+  links?: [string, string][];
+}) {
   const reduced = useReducedMotion();
   const total = frameDuration(frame);
   const [t, setT] = useState(0);
@@ -182,14 +193,13 @@ export function ArchScene({ nodes, frame, playKey }: { nodes: SceneNode[]; frame
 
   return (
     <svg viewBox={`0 0 ${layout.w} ${layout.h}`} className="block h-auto w-full" role="img" aria-label="Architecture scene">
-      {nodes.slice(1).map((n, i) => {
-        const p = nodes[i];
+      {(links ? links.map(([a, b]) => [byId[a], byId[b]] as const) : nodes.slice(1).map((n, i) => [nodes[i], n] as const)).map(([p, n]) => {
         const horizontal = Math.abs(n.x - p.x) >= Math.abs(n.y - p.y);
         const sx = Math.sign(n.x - p.x);
         const sy = Math.sign(n.y - p.y);
         return (
           <line
-            key={n.id}
+            key={`${p.id}-${n.id}`}
             x1={horizontal ? p.x + (sx * CARD_W) / 2 : p.x}
             x2={horizontal ? n.x - (sx * CARD_W) / 2 : n.x}
             y1={horizontal ? p.y : p.y + (sy * CARD_H) / 2}
