@@ -1,0 +1,49 @@
+## Why estimate at all?
+
+Before designing, you need a rough sense of **size**. Does Snip need one database or fifty? Does a photo fit in a
+cache? Is bandwidth a rounding error or the biggest bill? A few minutes of arithmetic answers these and tells you which
+parts of the design matter.
+
+The goal is the right **order of magnitude** (10 vs 100 vs 1,000), not precision. Round aggressively, state your
+assumptions, and keep going.
+
+## The handful of facts you need
+
+| Fact | Handy approximation |
+|---|---|
+| Seconds in a day | 86,400 → call it **100,000** (10⁵) |
+| Requests per second from "per day" | daily count ÷ 100,000 |
+| Peak vs average | busiest hour is often **2–5×** the average |
+| 1 KB / 1 MB / 1 GB / 1 TB / 1 PB | 10³ / 10⁶ / 10⁹ / 10¹² / 10¹⁵ bytes |
+| A small JSON row | ~1 KB |
+| A phone photo (compressed, with thumbnails) | ~2 MB |
+| A minute of compressed video | ~10–50 MB |
+| Read from memory | ~100 ns |
+| Read from SSD | ~100 µs |
+| Round trip inside a data centre | ~0.5 ms |
+| Round trip across a continent / the world | ~50 ms / ~150 ms |
+| One app server | hundreds to a few thousand simple requests per second |
+
+## A worked example: Snip
+
+Assume **10 million daily users**; 1 in 5 uploads a photo a day; each views 50 photos a day; photos are 2 MB.
+
+1. **Writes**: 10M × 0.2 = 2M uploads/day → 2M ÷ 100,000 ≈ **20 uploads/s**.
+2. **Reads**: 10M × 50 = 500M views/day → ≈ **5,000 views/s**. That's **250 reads per write**: very read-heavy, so
+   caching and a CDN matter far more than write speed.
+3. **Peak**: × 3 → about **15,000 requests/s** at the busiest hour.
+4. **Storage**: 2M × 2 MB = **4 TB a day** → ~1.5 PB a year → about **7 PB over 5 years**. Object storage, not a
+   database.
+5. **Bandwidth**: 5,000 views/s × 2 MB = 10 GB/s ≈ **80–90 Gbit/s**. Serve it from a CDN, not your servers.
+6. **Servers**: 15,000 req/s ÷ ~500 per server ≈ **30–35 app servers**, plus spares for failures.
+
+Six lines of maths, and the shape of the design is already clear: a read-optimised path with caching and a CDN,
+object storage for the photos, and a modest fleet of stateless app servers.
+
+## Habits that help
+
+- **Write assumptions down** next to each number, so anyone can challenge them.
+- **Round to powers of ten** and don't worry about 20%.
+- **Sanity-check** against something you know: does 7 PB sound plausible for a large photo app? (Yes.)
+- **Look for the number that dominates**. Here it's views and bandwidth, not uploads, which tells you where to spend
+  your design effort.
