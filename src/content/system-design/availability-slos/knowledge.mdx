@@ -1,0 +1,59 @@
+## What "available" means
+
+**Availability** is the share of time (or of requests) that a system works. "Snip was available 99.9% of the time
+this month" means it was down, or failing, for the other 0.1%.
+
+That 0.1% sounds tiny. It isn't:
+
+| Availability | Down per year | Down per month (30 days) |
+|---|---|---|
+| 99% ("two nines") | 3.65 days | 7.2 hours |
+| 99.9% ("three nines") | 8.8 hours | 43 minutes |
+| 99.95% | 4.4 hours | 22 minutes |
+| 99.99% ("four nines") | 53 minutes | 4.3 minutes |
+| 99.999% ("five nines") | 5.3 minutes | 26 seconds |
+
+Each extra nine cuts allowed downtime by 10× and usually costs far more than 10× in engineering and hardware.
+
+## Chains multiply
+
+A request to Snip passes through DNS, a load balancer, an app server, the database, maybe a payment provider. If
+**every** link must work, their availabilities **multiply**:
+
+```text
+0.999 × 0.999 × 0.999 × 0.999 = 0.996   (four "three nines" parts make 99.6%: about 35 hours a year)
+```
+
+The more things a request depends on, the lower the total. One weak link (a 99.5% third-party API) drags everything
+down to at most 99.5%.
+
+## Redundancy adds nines
+
+Put two copies of a part side by side, so the request works if **either** works. The pair is down only when **both**
+are down at once:
+
+```text
+two 99.9% servers in parallel: 1 − (0.001 × 0.001) = 99.9999%
+```
+
+That's why every serious system runs at least two of everything on the request path, in separate failure zones,
+with automatic [failover](/learn/system-design/redundancy-failover). (It assumes failures are independent: two servers
+on the same power supply fail together.)
+
+## SLI, SLO, SLA
+
+- **SLI** (service level *indicator*): what you measure. *"Share of requests answered successfully in under 500 ms."*
+- **SLO** (service level *objective*): the target you aim for. *"99.9% over 30 days."*
+- **SLA** (service level *agreement*): a promise to customers with consequences, usually refunds. Set it looser than
+  the SLO, so you notice trouble before you owe money.
+
+## Error budgets
+
+An SLO of 99.9% means you're **allowed** 0.1% of failure: about 43 minutes a month. That's your **error budget**.
+
+- Budget left? Ship features, run experiments, take some risk.
+- Budget spent? Slow down: freeze risky releases and spend the time on reliability.
+
+It turns "how reliable should we be?" from an argument into a number both product and engineering agreed on. And it's a
+reminder that 100% is the wrong target: users can't tell 99.99% from 100% through their own Wi-Fi, and chasing it stops
+you shipping anything.
