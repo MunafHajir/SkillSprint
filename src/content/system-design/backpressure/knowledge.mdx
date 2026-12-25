@@ -1,0 +1,45 @@
+## When work arrives faster than you can do it
+
+Every service has a maximum pace. Snip's photo service handles about 10 requests a second. What happens when 20 a
+second arrive, because of a viral post, a marketing email, or another service retrying in a storm?
+
+The naive answer is "queue them up and get to them eventually". That feels kind, and it's a trap:
+
+- The queue grows without limit, so **every** request waits longer and longer.
+- Clients give up (time out) long before their turn comes, but the service still does the work when it gets there.
+  That's **wasted effort** on answers nobody will read.
+- Soon almost nothing is answered in time. The service is 100% busy and delivering almost nothing useful. Memory fills
+  up, and it may crash.
+
+**Throughput** (work done) stays high while **goodput** (work done *in time to matter*) collapses.
+
+## Load shedding: say no early
+
+The better move is to **reject what you can't handle, quickly**:
+
+- **Bound the queue.** If more than N requests are waiting, answer new ones immediately with `503 Service Unavailable`
+  (or 429). A fast "no" lets the client retry later, try another server or show a message.
+- **Drop stale work.** If a request has already waited past its deadline, skip it: the caller is gone.
+- **Shed by priority.** Not all requests are equal. Under pressure, drop analytics events and prefetches first, then
+  feed refreshes, and protect checkout and login to the end.
+
+The service then stays at full speed on the work it accepts, instead of slowing down on everything.
+
+## Back pressure: tell the sender to slow down
+
+Shedding protects the service; **back pressure** fixes the cause by pushing the signal **upstream**:
+
+- A `429`/`503` with `Retry-After` tells clients to wait.
+- A bounded queue between services blocks or rejects the producer when full, so a fast producer can't drown a slow
+  consumer.
+- Streaming systems (TCP, Reactive Streams, gRPC flow control, Kafka consumers pulling at their own pace) build it in:
+  the receiver says how much it can take.
+
+The goal is for load to settle at what the system can actually do, instead of piling up somewhere in the middle.
+
+## Putting it together
+
+[Rate limits](/learn/system-design/rate-limiting) cap individual clients. [Circuit breakers](/learn/system-design/circuit-breakers)
+stop calling broken dependencies. Load shedding and back pressure protect a service from the *total* load, whatever its
+source. Together they turn "everything slowly falls over" into "some requests get a quick no, and everything important
+keeps working".
