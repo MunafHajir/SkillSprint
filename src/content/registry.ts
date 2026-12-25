@@ -35,6 +35,7 @@ import { observability } from "./system-design/observability";
 import { requirementsTradeoffs } from "./system-design/requirements-tradeoffs";
 import { estimation } from "./system-design/estimation";
 import { urlShortener } from "./system-design/url-shortener";
+import { newsFeed } from "./system-design/news-feed";
 
 /**
  * Built topic content, keyed `${category}/${topic}`.
@@ -77,6 +78,7 @@ export const topicContent: Record<string, TopicContent> = {
   "system-design/requirements-tradeoffs": requirementsTradeoffs,
   "system-design/estimation": estimation,
   "system-design/url-shortener": urlShortener,
+  "system-design/news-feed": newsFeed,
 };
 
 export const isTopicBuilt = (category: string, topic: string) => `${category}/${topic}` in topicContent;
