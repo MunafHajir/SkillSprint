@@ -1,0 +1,46 @@
+## The problem with `hash % N`
+
+In [Sharding](/learn/system-design/sharding) and caching, the easy way to pick a server for a key is:
+
+```text
+server = hash(key) % N        (N = number of servers)
+```
+
+It spreads keys evenly, but watch what happens when Snip adds a fifth cache server: N changes from 4 to 5, so
+`hash(key) % N` gives a different answer for about **80% of keys**. For a cache, that means 80% misses at once, and the
+database underneath gets flattened. For a sharded database, it means moving most of your data.
+
+## Put everything on a ring
+
+**Consistent hashing** uses the same hash, but differently:
+
+1. Imagine the hash range (say 0 to 4 billion) bent into a **ring**.
+2. Hash each **server's name** to place it at a point on the ring.
+3. Hash each **key** to a point too. The key belongs to the **next server clockwise**.
+
+Now add server E. It lands at one spot on the ring and takes over only the keys between it and the server before it.
+**Every other key stays where it was.** With N servers, adding one moves only about **1/N of the keys**. Removing a
+server works the same way: only its keys move, to its clockwise neighbour.
+
+## Virtual nodes: fixing the lumps
+
+With only one point per server, the gaps between servers are random, so one server might own a huge slice of the ring
+and another a sliver. The fix is **virtual nodes**: place each server at **many** points (say 100–200), using
+`hash("A#1")`, `hash("A#2")`, and so on. The slices average out, load evens up, and a bigger machine can simply get more
+points.
+
+| Method | Keys moved when the 5th server joins | Balance |
+|---|---|---|
+| `hash % N` | ~80% | even |
+| Ring, 1 point per server | ~20% | very lumpy |
+| Ring, 100 points per server | ~20% | even |
+
+## Where you'll meet it
+
+Consistent hashing is everywhere data is spread over a changing set of machines: distributed caches (memcached client
+libraries), databases like **Cassandra** and **DynamoDB**, CDNs choosing which edge server caches a file, and load
+balancers that want the same user to keep hitting the same server.
+
+> Many systems use a close cousin, **rendezvous (highest-random-weight) hashing**, or split the key space into many
+> fixed **slots** that are assigned to servers (Redis Cluster uses 16,384 slots). Same goal: when the set of servers
+> changes, move as little as possible.
