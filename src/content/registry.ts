@@ -36,6 +36,7 @@ import { requirementsTradeoffs } from "./system-design/requirements-tradeoffs";
 import { estimation } from "./system-design/estimation";
 import { urlShortener } from "./system-design/url-shortener";
 import { newsFeed } from "./system-design/news-feed";
+import { chatApp } from "./system-design/chat-app";
 
 /**
  * Built topic content, keyed `${category}/${topic}`.
@@ -79,6 +80,7 @@ export const topicContent: Record<string, TopicContent> = {
   "system-design/estimation": estimation,
   "system-design/url-shortener": urlShortener,
   "system-design/news-feed": newsFeed,
+  "system-design/chat-app": chatApp,
 };
 
 export const isTopicBuilt = (category: string, topic: string) => `${category}/${topic}` in topicContent;

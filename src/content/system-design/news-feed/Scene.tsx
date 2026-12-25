@@ -121,7 +121,7 @@ export default function NewsFeedScene() {
         { label: "Feed reads per second", value: "~12,000" },
         { label: "Posts per second", value: "~600" },
         { label: "Writes per post (fan-out)", value: "~200", tone: "warn" },
-        { label: "Celebrity fan-out", value: "50M → skipped", tone: "good" },
+        { label: "Fan-out for 50M followers", value: "skipped", tone: "good" },
       ]}
     />
   );

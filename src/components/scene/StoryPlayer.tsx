@@ -129,7 +129,7 @@ export function StoryPlayer({
         </button>
         {last ? (
           <span className="flex h-11 flex-[2] items-center justify-center rounded-full bg-concept-soft text-sm font-bold text-concept">
-            Now try the settings ↓
+            {settings ? "Now try the settings ↓" : "Story complete ✓"}
           </span>
         ) : (
           <button onClick={() => onStep(step + 1)} className="h-11 flex-[2] rounded-full bg-concept text-sm font-bold text-white">
