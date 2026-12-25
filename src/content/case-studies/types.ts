@@ -67,6 +67,8 @@ export type CaseStudyContent = {
   /** the fictional user's everyday moment, shown on the cover */
   hook: string;
   nodes: SceneNode[];
+  /** which nodes are wired together; defaults to each node and the next */
+  links?: [string, string][];
   beats: Beat[];
   check: Question[];
   sources: Source[];

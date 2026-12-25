@@ -127,7 +127,7 @@ export function CaseStudyView({ slug }: { slug: string }) {
 
         {/* scene */}
         <div className="relative overflow-hidden rounded-3xl border border-line bg-[#fdfbf7] shadow-sm">
-          <ArchScene nodes={content.nodes} frame={frame} playKey={`${i}-${replay}`} />
+          <ArchScene nodes={content.nodes} links={content.links} frame={frame} playKey={`${i}-${replay}`} />
         </div>
 
         {/* progress dots */}
