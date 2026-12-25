@@ -1,0 +1,47 @@
+## How one slow service takes down the rest
+
+Snip's feed service calls two others for every feed: **photos** (essential) and **recommendations** ("you might like",
+nice to have). The feed service has a limited number of workers (threads, connections) to handle requests.
+
+One day recommendations gets **slow**: every call hangs until its timeout. Each feed request now holds a worker for the
+full timeout, waiting. Soon **every** worker is stuck waiting on recommendations, new feed requests pile up, and the
+feed is down, even though photos, the part that matters, is perfectly healthy.
+
+That's a **cascading failure**: trouble in one dependency spreads to everything that calls it, and to everything that
+calls *them*. [Timeouts](/learn/system-design/retries-idempotency) limit how long each call waits, but under load even
+a short timeout ties up workers. Two patterns contain the damage.
+
+## Circuit breakers: stop calling what's broken
+
+A **circuit breaker** wraps calls to a dependency and watches the results, like the electrical breaker in your house:
+
+- **Closed** (normal): calls go through. Failures are counted.
+- **Open**: after too many failures in a row (or a high error rate), the breaker **trips**. For a cool-off period,
+  calls aren't even attempted: they **fail immediately**, and you use a **fallback** (popular photos instead of
+  personal picks, a cached value, a friendly "not available right now").
+- **Half-open**: after the cool-off, **one trial call** goes through. Success closes the breaker; failure opens it again
+  for another cool-off.
+
+The wins: callers stop wasting workers on a dependency that's down, users get a fast (if reduced) answer, and the
+struggling service gets breathing room to recover instead of being hammered.
+
+## Bulkheads: don't share one pool for everything
+
+A ship's hull is divided into **bulkheads**, so one leak floods one compartment instead of sinking the ship. In
+software: give each dependency its **own limited pool** of workers or connections.
+
+If recommendations gets 2 workers and photos gets 4, a slow recommendations service can only ever tie up its 2. Photo
+calls always have their own capacity, so the feed keeps working, just without recommendations.
+
+Bulkheads and breakers work well together: the bulkhead limits how much damage piles up before the breaker trips.
+
+## Design the fallback
+
+A breaker is only as good as what you do when it's open. For each dependency, decide up front:
+
+- **Essential** (payments, login)? Fail clearly and quickly, with a good error message.
+- **Optional** (recommendations, view counts, avatars)? Degrade gracefully: hide the widget, show defaults or a cached
+  copy.
+
+Libraries and service meshes provide these patterns (resilience4j, Polly, Envoy/Istio outlier detection), but the core
+idea fits in 30 lines of code, as the lab shows.

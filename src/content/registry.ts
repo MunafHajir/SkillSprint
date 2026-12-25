@@ -29,6 +29,7 @@ import { realtime } from "./system-design/realtime";
 import { availabilitySlos } from "./system-design/availability-slos";
 import { redundancyFailover } from "./system-design/redundancy-failover";
 import { rateLimiting } from "./system-design/rate-limiting";
+import { circuitBreakers } from "./system-design/circuit-breakers";
 
 /**
  * Built topic content, keyed `${category}/${topic}`.
@@ -65,6 +66,7 @@ export const topicContent: Record<string, TopicContent> = {
   "system-design/availability-slos": availabilitySlos,
   "system-design/redundancy-failover": redundancyFailover,
   "system-design/rate-limiting": rateLimiting,
+  "system-design/circuit-breakers": circuitBreakers,
 };
 
 export const isTopicBuilt = (category: string, topic: string) => `${category}/${topic}` in topicContent;
