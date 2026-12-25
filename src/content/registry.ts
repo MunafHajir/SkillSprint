@@ -27,6 +27,7 @@ import { messageQueues } from "./system-design/message-queues";
 import { pubSub } from "./system-design/pub-sub";
 import { realtime } from "./system-design/realtime";
 import { availabilitySlos } from "./system-design/availability-slos";
+import { redundancyFailover } from "./system-design/redundancy-failover";
 
 /**
  * Built topic content, keyed `${category}/${topic}`.
@@ -61,6 +62,7 @@ export const topicContent: Record<string, TopicContent> = {
   "system-design/pub-sub": pubSub,
   "system-design/realtime": realtime,
   "system-design/availability-slos": availabilitySlos,
+  "system-design/redundancy-failover": redundancyFailover,
 };
 
 export const isTopicBuilt = (category: string, topic: string) => `${category}/${topic}` in topicContent;

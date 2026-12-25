@@ -1,0 +1,53 @@
+## Have a spare, and know when to use it
+
+[Availability](/learn/system-design/availability-slos) showed that a pair of parts beats a single one by a huge margin.
+That only works if two things are true: there **is** a second copy, and traffic **moves to it** quickly when the first
+one fails. The first is **redundancy**; the second is **failover**.
+
+## Active-passive
+
+One node (the **primary**) does the work. A **standby** waits, ready to take over.
+
+- The standby watches the primary through **heartbeats**: small "I'm alive" messages every second or so.
+- After a few missed heartbeats, the standby declares the primary dead and is **promoted**. Traffic is moved to it,
+  often by moving a shared (virtual) IP address or updating DNS or the load balancer.
+- How fast that is depends on the standby:
+  - **Hot**: running, in sync, ready in seconds.
+  - **Warm**: running but needs to catch up or warm caches.
+  - **Cold**: has to be started from scratch, which can take minutes.
+
+Downtime ≈ **detection time + promotion time**. Detect too eagerly and a brief hiccup triggers needless failovers;
+too slowly and users wait.
+
+Common for databases (one writable primary plus replicas) and for anything that must have a single "owner".
+
+## Active-active
+
+Every node serves traffic all the time, behind a [load balancer](/learn/system-design/load-balancing). When one dies,
+health checks remove it within seconds and the others simply carry on.
+
+- No idle hardware, and nearly no visible failover.
+- But the survivors must handle the extra load, so keep **headroom**: two nodes each running at 70% can't absorb each
+  other's traffic.
+- Works best for [stateless](/learn/system-design/stateless-sessions) services. Data stores that accept writes on
+  several nodes need conflict handling.
+
+## Split brain: when the spare is wrong
+
+Heartbeats can stop because the primary died, or because **the network between them broke** while the primary is
+still fine. In the second case, a standby that promotes itself creates **two primaries**, both accepting writes. That's
+**split brain**, and it corrupts data.
+
+Defences:
+
+- **Quorum**: use three nodes (or a small "witness") and only act as primary with a majority's agreement. A node cut off
+  from the majority steps down.
+- **Fencing**: before the new primary starts, make sure the old one can't write anymore (revoke its lease, cut its
+  access to storage, or "shoot the other node in the head", which really is the name, STONITH).
+
+## Don't forget
+
+- **Test failover regularly**, on purpose. A standby that's never been used probably won't work when it's needed.
+- **Avoid shared fate**: put copies in different racks, zones or regions, on different power and networks.
+- Redundancy applies to everything on the request path: load balancers, app servers, databases, caches, DNS, and the
+  people on call.
