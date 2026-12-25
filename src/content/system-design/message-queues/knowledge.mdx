@@ -1,0 +1,42 @@
+## Not everything has to happen now
+
+When Mo uploads a photo, Snip should make thumbnails in three sizes, scan the image, and notify Mo's followers. That
+takes a couple of seconds. Should Mo stare at a spinner while it happens?
+
+No. Mo only needs to know the upload **was received**. The rest can happen a moment later. That's what a
+**message queue** is for.
+
+## How a queue works
+
+1. The app server (the **producer**) puts a message on the queue: *"resize photo 7"*. That takes milliseconds, so it
+   answers Mo right away.
+2. The queue stores the message safely until someone takes it.
+3. **Workers** (the **consumers**) take messages off the queue one at a time and do the work.
+4. When a worker finishes, it **acknowledges** the message, and only then is it removed for good.
+
+Popular choices: **RabbitMQ**, **Amazon SQS**, **Google Pub/Sub**, **Redis**-based queues (BullMQ, Sidekiq), **Kafka**
+(more of a log, see the next topic), or even a jobs table in your database.
+
+## What you get
+
+- **Fast responses.** Slow work leaves the request path.
+- **Absorbing bursts.** 10,000 uploads in a minute? The queue grows, the workers keep a steady pace, nothing falls over.
+  You trade a little **delay** (queue lag) for stability.
+- **Easy scaling.** Add workers to drain faster. Workers don't need to know about each other.
+- **Decoupling.** The app doesn't care whether the resizer is up right now. Messages wait until it is.
+
+## When workers fail
+
+- **A worker crashes mid-job.** It never acknowledged the message, so after a **visibility timeout** the queue hands
+  the message to another worker. The work happens **at least once**, which can mean twice, so jobs should be
+  [idempotent](/learn/system-design/retries-idempotency): resizing photo 7 again just overwrites the same thumbnail.
+- **A message always fails** (a corrupt image, say). Retrying it forever would block or waste workers. After a few
+  attempts it goes to a **dead-letter queue**, where a person or a separate process can look at it.
+
+## Watch out for
+
+- **Queue lag** is the new latency. Monitor how old the oldest message is, and add workers (or alert) when it grows.
+- **Ordering** isn't guaranteed by most queues when several workers run in parallel. If order matters, use a queue or
+  partition per key.
+- **Unbounded growth.** If messages arrive faster than workers can ever finish them, the queue just postpones the
+  problem. That's back pressure, covered in Stage 5.

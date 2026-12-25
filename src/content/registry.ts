@@ -23,6 +23,7 @@ import { objectStorage } from "./system-design/object-storage";
 import { apiStyles } from "./system-design/api-styles";
 import { monolithVsMicroservices } from "./system-design/monolith-vs-microservices";
 import { retriesIdempotency } from "./system-design/retries-idempotency";
+import { messageQueues } from "./system-design/message-queues";
 
 /**
  * Built topic content, keyed `${category}/${topic}`.
@@ -53,6 +54,7 @@ export const topicContent: Record<string, TopicContent> = {
   "system-design/api-styles": apiStyles,
   "system-design/monolith-vs-microservices": monolithVsMicroservices,
   "system-design/retries-idempotency": retriesIdempotency,
+  "system-design/message-queues": messageQueues,
 };
 
 export const isTopicBuilt = (category: string, topic: string) => `${category}/${topic}` in topicContent;
