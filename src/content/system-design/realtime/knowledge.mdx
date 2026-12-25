@@ -1,0 +1,54 @@
+## The server can't just call you
+
+HTTP is request → response: the **client asks**, the server answers. That's fine for loading a page, but Snip now has
+chat. When Mo sends Ana a message, Ana should see it **now**, not when she next refreshes. The server knows something
+happened, but it can't start a conversation with Ana's browser. So how does the news get to her?
+
+## Option 1: polling ("are we there yet?")
+
+Ana's app asks every few seconds: "anything new since message 41?"
+
+- Dead simple, works everywhere.
+- **Delay** is up to one interval (poll every 2 s, wait up to 2 s).
+- **Wasteful**: almost every poll comes back empty, and 100,000 users polling every 2 s is 50,000 requests a second for
+  mostly nothing. Poll faster for less delay and the waste grows.
+
+## Option 2: long polling
+
+Ana asks "anything new?" and the server **holds the request open** until there is something (or a timeout, say 30 s).
+The moment Mo's message arrives, the server answers, and Ana immediately asks again.
+
+- Near-instant delivery over plain HTTP.
+- Each held request ties up a connection, and there's a little gap while the client re-asks.
+
+## Option 3: Server-Sent Events (SSE)
+
+Ana opens **one long-lived HTTP connection** (`EventSource` in the browser) and the server **pushes** events down it
+whenever it likes: `data: {"text":"on my way"}`.
+
+- Instant, simple, built into browsers, reconnects automatically.
+- **One-way**: server → client. Ana still sends messages with normal requests.
+- Great for feeds, notifications, live scores, progress bars, and streaming AI answers.
+
+## Option 4: WebSockets
+
+A WebSocket starts as an HTTP request, then **upgrades** into a persistent, **two-way** channel. Either side can send a
+message at any time.
+
+- Instant in both directions, low overhead per message.
+- Best for chat with typing indicators, multiplayer games, collaborative editing.
+- More to manage: its own protocol, proxies and load balancers must support it, and you handle reconnects yourself.
+
+## The cost of staying connected
+
+Push means every online user holds an **open connection** to some server. That's cheap per connection, but at
+100,000 users you need servers built for many idle connections, and when Mo is connected to server 1 and Ana to
+server 7, the servers need a way to pass messages between them, usually [pub/sub](/learn/system-design/pub-sub)
+(Redis, Kafka, NATS).
+
+| | Delay | Direction | Server load | Use when |
+|---|---|---|---|---|
+| **Polling** | up to the interval | client asks | many (mostly empty) requests | updates are rare or delay doesn't matter |
+| **Long polling** | near-instant | client asks, server waits | held requests | you need push but only have plain HTTP |
+| **SSE** | instant | server → client | open connections | feeds, notifications, streaming |
+| **WebSocket** | instant | both ways | open connections | chat, games, collaboration |
