@@ -1,0 +1,47 @@
+## Too much of a good thing
+
+Most of Snip's traffic is people scrolling. But some clients send far more: a scraper copying every photo, a buggy app
+retrying in a tight loop, someone guessing passwords, or a single big customer's batch job. Left alone, one client can
+eat the capacity everyone else needs.
+
+A **rate limit** caps how many requests one client may make in a period, say 100 per minute. Requests over the
+limit get **`429 Too Many Requests`**, usually with a **`Retry-After`** header saying when to try again.
+
+It protects you from:
+
+- **Abuse**: scraping, credential stuffing, spam.
+- **Accidents**: a runaway retry loop in someone's code (maybe your own app).
+- **Unfairness**: one tenant starving all the others.
+- **Cost**: expensive endpoints (search, AI, SMS) that bill you per call.
+
+## Per what?
+
+Limit per **API key** or **user** when you can, per **IP address** for anonymous traffic (careful: many users can
+share one IP behind an office or mobile network), and sometimes per **endpoint** (login gets a much stricter limit
+than reading the feed). A **global** limit protects the servers, but one noisy client can use it all up and lock everyone
+else out, so combine it with per-client limits.
+
+## The common algorithms
+
+| Algorithm | How it works | Good | Watch out |
+|---|---|---|---|
+| **Fixed window** | count requests per clock minute; reset at :00 | trivial | a client can send the whole limit at 0:59 and again at 1:00: double in a moment |
+| **Sliding window** | count requests in the last 60 s, rolling | smooth, fair | a little more memory or maths |
+| **Token bucket** | a bucket holds up to N tokens and refills at a steady rate; each request spends one | allows short bursts, then a steady rate | two numbers to tune: burst size and refill rate |
+| **Leaky bucket** | requests queue and leave at a fixed rate | perfectly smooth output | adds waiting instead of rejecting |
+
+**Token bucket** is the most popular for APIs: a phone opening the app can fire 5 requests at once (burst), but
+nobody can sustain more than the refill rate.
+
+## Where it runs
+
+Usually at the edge: an [API gateway or reverse proxy](/learn/system-design/reverse-proxy-gateway), a CDN or WAF, or
+middleware in the app. With many servers, counters must be **shared** (often in Redis) or each server enforces its
+share of the limit, otherwise a client gets the limit once per server.
+
+## Be a good citizen on both sides
+
+- As the server: send clear 429s with `Retry-After`, document the limits, and return headers like
+  `RateLimit-Remaining` so clients can pace themselves.
+- As the client: respect `Retry-After`, back off with jitter (see
+  [retries](/learn/system-design/retries-idempotency)), and don't treat 429 as a reason to retry harder.
