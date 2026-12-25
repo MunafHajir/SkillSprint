@@ -1,0 +1,51 @@
+## One thing happened. Who needs to know?
+
+When Mo uploads a photo, several parts of Snip care:
+
+- **Thumbnails** need to be made.
+- **Notifications** should tell Mo's followers.
+- **Search** should index the caption.
+- **Analytics** wants to count it.
+
+The direct approach: the upload service calls each of them in turn. It works, but it ties everything together. The
+upload is only as fast as the slowest call, it fails if any of them is down, and every new feature ("also run
+moderation!") means changing and redeploying the upload service.
+
+## Publish once, subscribe many
+
+With **publish/subscribe** (pub/sub), the upload service just **announces what happened**:
+
+> event `photo.uploaded`: photo 7, by Mo, at 12:01
+
+It publishes that **event** to a **topic** on a **message broker** and moves on. Each interested service has a
+**subscription** to the topic. The broker delivers a copy of every event to every subscription, and each subscriber
+handles it at its own pace.
+
+That's the difference from a plain [message queue](/learn/system-design/message-queues): a queue hands each message to
+**one** worker (sharing work), while pub/sub gives **every subscriber its own copy** (spreading news). In practice,
+each subscription usually *is* a queue that the subscriber's workers share.
+
+Common tools: **Kafka**, **Google Pub/Sub**, **Amazon SNS + SQS**, **RabbitMQ** (fanout exchanges), **NATS**,
+**Redis Streams**.
+
+## What you get
+
+- **Loose coupling.** The publisher doesn't know who listens. Add a moderation service tomorrow by subscribing it, with
+  no change to the upload service.
+- **Speed.** The upload answers as soon as the event is published.
+- **Resilience.** If notifications are down, their events wait in their subscription and are delivered when they come
+  back. Everyone else carries on.
+- **Replay** (with log-style brokers like Kafka): a new service can read past events to build its own data.
+
+## What it costs
+
+- **It's harder to follow.** "What happens when a photo is uploaded?" now means finding every subscriber. Good event
+  names, a catalogue of events and tracing help.
+- **Eventual consistency.** Search might show the photo a second after the feed does.
+- **At-least-once delivery and ordering.** Subscribers can see an event twice or out of order, so handlers should be
+  idempotent and not assume a strict sequence unless the broker guarantees it per key.
+- **Event design is an API.** Once other teams depend on `photo.uploaded`, changing its fields needs the same care as
+  changing a public API.
+
+> Use direct calls when you need an answer right now ("is this password correct?"). Use events to announce facts that
+> other parts of the system may react to ("a photo was uploaded").

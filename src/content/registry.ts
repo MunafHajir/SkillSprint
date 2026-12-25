@@ -24,6 +24,7 @@ import { apiStyles } from "./system-design/api-styles";
 import { monolithVsMicroservices } from "./system-design/monolith-vs-microservices";
 import { retriesIdempotency } from "./system-design/retries-idempotency";
 import { messageQueues } from "./system-design/message-queues";
+import { pubSub } from "./system-design/pub-sub";
 
 /**
  * Built topic content, keyed `${category}/${topic}`.
@@ -55,6 +56,7 @@ export const topicContent: Record<string, TopicContent> = {
   "system-design/monolith-vs-microservices": monolithVsMicroservices,
   "system-design/retries-idempotency": retriesIdempotency,
   "system-design/message-queues": messageQueues,
+  "system-design/pub-sub": pubSub,
 };
 
 export const isTopicBuilt = (category: string, topic: string) => `${category}/${topic}` in topicContent;
