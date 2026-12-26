@@ -1,8 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { currentRate } from "@/lib/speed";
 
-/** Calls `onTick(dt)` every animation frame. dt is clamped to 100 ms so a hidden tab doesn't jump. */
+/**
+ * Calls `onTick(dt)` every animation frame. dt is clamped to 100 ms so a hidden tab doesn't jump,
+ * then scaled by the app-wide animation speed (Slow / Normal / Fast).
+ */
 export function useTicker(onTick: (dt: number) => void) {
   const cb = useRef(onTick);
   useEffect(() => {
@@ -14,7 +18,7 @@ export function useTicker(onTick: (dt: number) => void) {
     const loop = (now: number) => {
       const dt = Math.min(now - last, 100);
       last = now;
-      cb.current(dt);
+      cb.current(dt * currentRate());
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);

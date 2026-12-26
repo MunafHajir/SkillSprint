@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { InSlot, usePanelSlot, useStoryEnd } from "@/components/shell/slots";
 import { CloseIcon, ExpandIcon } from "@/components/shell/icons";
+import { SpeedControl } from "./SpeedControl";
 
 export type StoryStep = {
   title: string;
@@ -70,7 +71,8 @@ export function StoryPlayer({
           </button>
         )}
       </div>
-      <div className="mt-2 flex justify-end">
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <SpeedControl />
         <button
           type="button"
           onClick={toggleFull}

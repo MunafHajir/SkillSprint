@@ -13,7 +13,7 @@ export const uberNearbyDrivers: CaseStudyContent = {
   hook: "Sam's flight lands at 11 p.m. He walks out to the kerb, opens the app, taps Request, and seconds later reads: \"Driver 3 min away.\"",
   nodes: [
     { id: "rider", x: 90, y: 150, icon: "🧍", label: "Sam's phone", sub: "airport kerb" },
-    { id: "dispatch", x: 330, y: 150, icon: "🧭", label: "Dispatch", sub: "matches riders" },
+    { id: "dispatch", x: 330, y: 150, icon: "🧭", label: "Dispatch", sub: "matches riders", brand: true },
     { id: "index", x: 580, y: 290, icon: "🗺️", label: "Location index", sub: "in memory" },
     { id: "drivers", x: 815, y: 150, icon: "🚗", label: "Drivers' phones", sub: "thousands nearby" },
   ],
@@ -42,7 +42,7 @@ export const uberNearbyDrivers: CaseStudyContent = {
       scene: {
         dim: ["drivers"],
         hops: [hop("rider", "dispatch", "ride from Terminal 2", 0), hop("dispatch", "index", "who's near Sam?", T)],
-        notes: [{ node: "index", text: "…", tone: "wait", at: 2 * T }],
+        notes: [{ node: "index", text: "searching…", tone: "wait", at: 2 * T }],
       },
       choice: {
         prompt: "How should the location index find drivers near Sam?",

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { caseStudyList } from "@/content/case-studies/catalog";
 import { isCaseStudyBuilt } from "@/content/case-studies/registry";
+import { BrandTile, brandOf } from "@/content/case-studies/brands";
 import { systemDesign } from "@/content/system-design/roadmap";
 import { layerKey, useHydrated, useProgress, type ProgressData } from "@/lib/progress/store";
 
@@ -31,10 +32,14 @@ export function CaseStudyList() {
           const built = isCaseStudyBuilt(c.slug);
           const done = hydrated && !!progress.layers[layerKey("case-studies", c.slug, "concept")]?.completedAt;
           const ready = hydrated ? usesDone(c.uses, progress) : [];
+          const brand = brandOf(c.slug);
           const body = (
             <>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-extrabold uppercase tracking-[0.08em] text-concept">{c.company}</span>
+                <span className="flex items-center gap-2.5">
+                  {brand && <BrandTile brand={brand} size={40} />}
+                  <span className="text-sm font-extrabold uppercase tracking-[0.08em] text-concept">{c.company}</span>
+                </span>
                 {done ? (
                   <span className="rounded-full bg-good px-2.5 py-0.5 text-xs font-bold text-white">✓ done</span>
                 ) : built ? (
@@ -70,6 +75,7 @@ export function CaseStudyList() {
           );
         })}
       </div>
+      <p className="mt-6 text-xs text-ink-soft">Logos are trademarks of their owners, shown only to name the company. SkillSprint is not affiliated with these companies.</p>
     </div>
   );
 }

@@ -16,7 +16,7 @@ export const whatsappOfflineDelivery: CaseStudyContent = {
   hook: "Ravi lands in Toronto at 3 a.m. and texts his mum in Pune: \"Landed safe.\" Her phone is switched off for the night.",
   nodes: [
     { id: "ravi", x: 90, y: 150, icon: "📱", label: "Ravi's phone", sub: "Toronto" },
-    { id: "server", x: 340, y: 150, icon: "💬", label: "Chat server", sub: "holds open connections" },
+    { id: "server", x: 340, y: 150, icon: "💬", label: "Chat server", sub: "holds open connections", brand: true },
     { id: "push", x: 590, y: 55, icon: "🔔", label: "Push service", sub: "Apple / Google" },
     { id: "store", x: 590, y: 290, icon: "📦", label: "Offline store", sub: "encrypted, waiting" },
     { id: "mum", x: 830, y: 150, icon: "📱", label: "Mum's phone", sub: "Pune · switched off" },

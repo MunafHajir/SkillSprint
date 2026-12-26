@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArchScene, frameDuration } from "@/components/case-study/ArchScene";
 import type { SceneFrame, SceneNode } from "@/content/case-studies/types";
+import { rateOf, useSpeed } from "@/lib/speed";
 import { Metric } from "./Controls";
 import { StoryPlayer, type StoryStep } from "./StoryPlayer";
 
@@ -27,12 +28,13 @@ export function DesignWalkthrough({
   const [step, setStep] = useState(0);
   const [loop, setLoop] = useState(0);
   const frame = steps[step].frame;
+  const rate = rateOf(useSpeed());
 
-  // replay the current step's scene every few seconds
+  // replay the current step's scene, holding the end state for 4 s so it can be read
   useEffect(() => {
-    const id = window.setInterval(() => setLoop((n) => n + 1), frameDuration(frame) + 1800);
+    const id = window.setInterval(() => setLoop((n) => n + 1), frameDuration(frame) / rate + 4000);
     return () => window.clearInterval(id);
-  }, [frame]);
+  }, [frame, rate]);
 
   const goTo = (i: number) => {
     setStep(Math.max(0, Math.min(steps.length - 1, i)));

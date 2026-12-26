@@ -24,7 +24,7 @@ export const stripeIdempotency: CaseStudyContent = {
   nodes: [
     { id: "phone", x: 90, y: 150, icon: "📱", label: "Asha's phone", sub: "Bean There app" },
     { id: "cafe", x: 330, y: 150, icon: "☕", label: "Café server", sub: "Bean There backend" },
-    { id: "api", x: 580, y: 150, icon: "💳", label: "Payment API", sub: "like Stripe" },
+    { id: "api", x: 580, y: 150, icon: "💳", label: "Payment API", sub: "Stripe", brand: true },
     { id: "bank", x: 815, y: 150, icon: "🏦", label: "Asha's bank" },
   ],
   beats: [

@@ -12,7 +12,7 @@ export const youtubeUploadPipeline: CaseStudyContent = {
   hook: "Priya filmed her cat's first snow day in 4K: 1.2 GB. She hits Upload on café Wi-Fi with ten minutes until her bus.",
   nodes: [
     { id: "phone", x: 90, y: 80, icon: "📱", label: "Priya's phone", sub: "café Wi-Fi" },
-    { id: "upload", x: 330, y: 80, icon: "📥", label: "Upload service", sub: "takes chunks" },
+    { id: "upload", x: 330, y: 80, icon: "📥", label: "Upload service", sub: "takes chunks", brand: true },
     { id: "raw", x: 570, y: 80, icon: "🪣", label: "Original file", sub: "object storage" },
     { id: "workers", x: 815, y: 80, icon: "🏭", label: "Transcoders", sub: "thousands of machines" },
     { id: "edge", x: 815, y: 275, icon: "🌍", label: "Edge cache", sub: "near viewers" },

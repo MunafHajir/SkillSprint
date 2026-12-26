@@ -5,6 +5,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Packet } from "@/components/scene/pieces";
 import { easeInOut } from "@/components/scene/path";
 import type { Board, Hop, NodeNote, SceneFrame, SceneNode } from "@/content/case-studies/types";
+import { currentRate } from "@/lib/speed";
+import type { Brand } from "@/content/case-studies/brands";
 
 export const SCENE_W = 920;
 export const SCENE_H = 390;
@@ -29,13 +31,19 @@ export function frameDuration(f: SceneFrame) {
   return Math.max(0, ...ends) + 250;
 }
 
-function NodeCard({ n, dim }: { n: SceneNode; dim: boolean }) {
+function NodeCard({ n, dim, brand }: { n: SceneNode; dim: boolean; brand?: Brand }) {
   return (
     <g transform={`translate(${n.x} ${n.y})`} opacity={dim ? 0.28 : 1}>
       <rect x={-CARD_W / 2} y={-CARD_H / 2} width={CARD_W} height={CARD_H} rx={18} fill="#fff" stroke="#1f2430" strokeWidth={2.5} />
-      <text x={0} y={-6} textAnchor="middle" fontSize={24}>
-        {n.icon}
-      </text>
+      {n.brand && brand ? (
+        <svg x={-12 * (brand.scale ?? 1)} y={-17 - 12 * (brand.scale ?? 1)} width={24 * (brand.scale ?? 1)} height={24 * (brand.scale ?? 1)} viewBox="0 0 24 24" role="img" aria-label={brand.title}>
+          <path d={brand.path} fill={`#${brand.hex}`} fillRule="evenodd" />
+        </svg>
+      ) : (
+        <text x={0} y={-6} textAnchor="middle" fontSize={24}>
+          {n.icon}
+        </text>
+      )}
       <text x={0} y={18} textAnchor="middle" fontSize={13} fontWeight={800} fill="#1f2430">
         {n.label}
       </text>
@@ -156,8 +164,11 @@ export function ArchScene({
   frame,
   playKey,
   links,
+  brand,
 }: {
   nodes: SceneNode[];
+  /** logo for nodes marked `brand` */
+  brand?: Brand;
   frame: SceneFrame;
   playKey: string | number;
   /** which nodes are wired together; defaults to each node and the next */
@@ -173,9 +184,11 @@ export function ArchScene({
       return;
     }
     let raf = 0;
-    const t0 = performance.now();
+    let last = performance.now();
+    let el = 0;
     const loop = (now: number) => {
-      const el = now - t0;
+      el += Math.min(now - last, 100) * currentRate(); // app-wide speed
+      last = now;
       setT(Math.min(el, total));
       if (el < total) raf = requestAnimationFrame(loop);
     };
@@ -212,7 +225,7 @@ export function ArchScene({
         );
       })}
       {nodes.map((n) => (
-        <NodeCard key={n.id} n={n} dim={dim.has(n.id)} />
+        <NodeCard key={n.id} n={n} dim={dim.has(n.id)} brand={brand} />
       ))}
       {(frame.boards ?? []).map((b) => (
         <BoardView key={b.id} b={b} t={t} />

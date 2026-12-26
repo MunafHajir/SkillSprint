@@ -9,6 +9,8 @@ export type SceneNode = {
   icon: string;
   label: string;
   sub?: string;
+  /** this box is the company the story is about: show its logo instead of the emoji */
+  brand?: boolean;
 };
 
 /** One message hopping between two nodes. Times are ms from the start of the beat. */

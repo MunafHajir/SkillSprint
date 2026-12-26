@@ -14,7 +14,7 @@ export const instagramFeed: CaseStudyContent = {
   hook: "Lena opens Instagram on the bus. In under a second she sees her friend Jo's beach photo, and a post from a pop star with 300 million followers, shared two minutes ago.",
   nodes: [
     { id: "lena", x: 90, y: 150, icon: "📱", label: "Lena's phone", sub: "follows 400 accounts" },
-    { id: "feed", x: 330, y: 150, icon: "⚙️", label: "Feed service", sub: "builds the feed" },
+    { id: "feed", x: 330, y: 150, icon: "⚙️", label: "Feed service", sub: "builds the feed", brand: true },
     { id: "lists", x: 580, y: 55, icon: "⚡", label: "Feed lists", sub: "one per user, in memory" },
     { id: "posts", x: 580, y: 290, icon: "🗄️", label: "Posts", sub: "every post, by id" },
     { id: "fanout", x: 830, y: 150, icon: "📨", label: "Fan-out workers", sub: "run after each post" },
